@@ -13,10 +13,10 @@
 - Quem já usava o DAMP continua com o modelo que tinha; troque pelo menu ⋯.
 
 ### Validação
-- Suíte unitária e geração real do DAMP pelo Edge: OK.
+- 441 testes unitários (inclui a geração real do DAMP pelo Edge) e `smoke_webview_ui.py`: OK.
 - **Não verificado:** o executável instalado, PC sem Edge e o caminho de atualização pelo app.
 
 ### Artefatos
-- `Contracto_Setup_v5.9.5.exe`, instalador.
-- `Contracto_v5.9.5.zip`, portátil.
+- `Contracto_Setup_v5.9.5.exe` (52.2 MiB), instalador. SHA-256: `047DD288949D48029B211B63B55BFC3C9E72130471C2FBCD925DD09BBEED7BFE`
+- `Contracto_v5.9.5.zip` (67.6 MiB), portátil. SHA-256: `73CE82375941C322517557ACE8AF4BEDE7E11F77493DB545A1DCA8FB516DE34E`
 - `latest.json`, lido pelo atualizador do aplicativo.
