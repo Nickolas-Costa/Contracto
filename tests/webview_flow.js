@@ -4,7 +4,7 @@
   const wait=async(fn,message)=>{const end=Date.now()+30000;while(Date.now()<end){if(fn())return;await new Promise(r=>setTimeout(r,80));}throw Error(message);};
   const $=id=>document.getElementById(id);
   const input=(id,value)=>{const el=$(id);if(!el)throw Error('missing '+id);el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));};
-  const checkboxes=()=>[...document.querySelectorAll('#lista-formularios input')];
+  const checkboxes=()=>[...document.querySelectorAll('#lista-formularios .form-card input')];
   try {
     await wait(()=>$('campo-0-endereco'),'form ready: inputs=' + [...document.querySelectorAll('input')].map(i=>i.id).join(','));
     assert([...document.querySelectorAll('#seletor-modelos .seletor-item')].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'one initial profile');

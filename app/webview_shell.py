@@ -81,6 +81,9 @@ class ShellBridge:
     def select_output(self):
         return self._select("directory")
 
+    def select_template(self):
+        return self._select("template")
+
     def select_backup(self):
         if not self._authorized():
             return {"code": "unauthorized_page"}
@@ -242,7 +245,8 @@ class ShellBridge:
         if not self._authorized():
             return {"code": "unauthorized_page"}
         try:
-            path = self._dialogs.selecionar_arquivo() if kind == "file" else self._dialogs.selecionar_pasta()
+            nome = {"file": "selecionar_arquivo", "template": "selecionar_modelo"}.get(kind, "selecionar_pasta")
+            path = getattr(self._dialogs, nome)()
             if path is None:
                 return {"cancelled": True}
             if not self._authorized():

@@ -10,12 +10,14 @@ A manipulação de baixo nível do PDF (abrir, preencher campos, salvar) fica
 inteiramente em `pdf_service.py`.
 """
 
+import re
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
 from models.participant import Participant
+from services.html_form_service import EXTENSOES_HTML, HtmlFormError, preencher_html
 from services.mapping_engine import resolver_especificacao
 from services.pdf_service import PdfServiceError, carregar_template_reader, preencher_formulario
 from services.pdfa_converter import ProcessoCanceladoError
@@ -69,7 +71,9 @@ def resolver_caminho_formulario(f) -> Path | None:
 
 def obter_mapeamento_formulario(f) -> dict[str, str | dict]:
     """Retorna o mapeamento de campos do formulário, ou o mapeamento padrão caso esteja vazio."""
-    if f.mapeamento:
+    caminho = resolver_caminho_formulario(f)
+    # HTML não tem campos de PDF para editar: o mapeamento é sempre o da versão (recurso) escolhida.
+    if f.mapeamento and not (caminho and caminho.suffix.lower() in EXTENSOES_HTML):
         return f.mapeamento
     return mapeamento_configurado(getattr(f, "recurso", ""))
 
@@ -223,8 +227,10 @@ def resolver_variavel(
             variaveis[f"participante.{idx}.mip"] = ""
             variaveis[f"participante.{idx}.endereco"] = ""
 
-    # Retorna o valor mapeado ou a própria string literal caso não seja uma variável conhecida
-    return variaveis.get(mapeamento_str, mapeamento_str)
+    # Retorna o valor mapeado ou a própria string literal caso não seja uma variável conhecida;
+    # variável de participante/global que não veio (ex.: 3º vendedor ausente, parte de endereço) fica em branco.
+    padrao = "" if mapeamento_str.startswith(("participante.", "global.")) else mapeamento_str
+    return variaveis.get(mapeamento_str, padrao)
 
 
 def gerar_documentos(
@@ -268,8 +274,9 @@ def gerar_documentos(
         is_por_processo = formulario.geracao in ("por_processo", "unico")
         alvos = [participantes[0]] if is_por_processo else participantes
         
+        html = caminho_modelo.suffix.lower() in EXTENSOES_HTML
         try:
-            reader_modelo = carregar_template_reader(caminho_modelo)
+            reader_modelo = None if html else carregar_template_reader(caminho_modelo)
         except PdfServiceError as exc:
             _logger.error(
                 "Não foi possível abrir o formulário '%s' em '%s'.",
@@ -303,10 +310,21 @@ def gerar_documentos(
 
             caminho_saida = _proximo_caminho_disponivel(pasta_saida, nome_arquivo, nomes_de_arquivo_usados)
             
-            ausentes = preencher_formulario(caminho_modelo, valores_pdf, caminho_saida, reader=reader_modelo,
-                                           achatar=not manter_editavel)
-            campos_ausentes_form.update(ausentes)
-            resultado.arquivos_gerados.append(caminho_saida)
+            if html:
+                # Editável: o HTML preenchido (e a logo) vai junto; abre no navegador já com os dados.
+                editavel = caminho_saida.with_suffix(".html") if manter_editavel else None
+                try:
+                    extras = preencher_html(caminho_modelo, valores_pdf, caminho_saida, html_editavel=editavel)
+                except HtmlFormError as exc:
+                    _logger.error("Falha ao gerar '%s' pelo HTML.", formulario.nome, exc_info=True)
+                    resultado.avisos.append(f"O formulário '{formulario.nome}' não pôde ser gerado: {exc}")
+                    continue
+            else:
+                ausentes = preencher_formulario(caminho_modelo, valores_pdf, caminho_saida, reader=reader_modelo,
+                                               achatar=not manter_editavel)
+                campos_ausentes_form.update(ausentes)
+                extras = []
+            resultado.arquivos_gerados += [caminho_saida, *extras]
             resultado.participantes_por_arquivo[caminho_saida] = (
                 list(range(1, len(participantes) + 1)) if is_por_processo
                 else [next(i for i, p in enumerate(participantes, 1) if p is participante)]

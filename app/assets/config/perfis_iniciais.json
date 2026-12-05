@@ -6,9 +6,93 @@
     "modelo_04": "PPE.pdf",
     "modelo_05": "1 IMOVEL.pdf",
     "modelo_06": "DECLARACAO PARA PAGAMENTO DO ITBI.pdf",
-    "modelo_07": "REQUERIMENTO ISENÇÃO DE TRIBUTOS MUNICIPAIS.pdf"
+    "modelo_07": "REQUERIMENTO ISENÇÃO DE TRIBUTOS MUNICIPAIS.pdf",
+    "modelo_08": "AUTORIZACAO PESQUISA VENDEDOR.pdf",
+    "modelo_09": "AUTORIZACAO FGTS.pdf",
+    "modelo_10": "DECLARACAO DE PARENTESCO.pdf",
+    "modelo_11": "DECLARACAO DE DESCONTINUIDADE DE RENDA.pdf",
+    "modelo_12": "CANCELAMENTO DE AVALIACAO.pdf",
+    "modelo_13": "REQUERIMENTO DE AVERBACAO.pdf",
+    "modelo_14": "REQUERIMENTO DE HABITE-SE.pdf",
+    "modelo_15": "MO29300 v042/ndamp_22102026_v42.html"
   },
+  "versoes": [
+    {"modelo_15": "v042 (HTML)", "modelo_01": "v039 (PDF)"}
+  ],
   "mapeamentos": {
+    "modelo_15": {
+      "#text_nome": {"origem": "participante.nome_completo"},
+      "#text_data1": {"origem": "participante.dataNascimento"},
+      "#text_cpf": {"origem": "participante.cpf", "formato": "CPF"},
+      "#text_pis": {"origem": "participante.pisPasep", "formato": "PIS_PASEP"},
+      "#selectEstCiv": {"origem": "participante.estadoCivil", "mapa": {"CASADO(A)": "casado", "SOLTEIRO(A)": "solteiro", "VIÚVO(A)": "viuvo", "DIVORCIADO(A)": "divorciado", "SEPARADO(A) JUDICIALMENTE": "divorciado"}},
+      "#selectRegime": {"origem": "participante.regimeCasamento", "condicoes": [{"participante.estadoCivil": ["CASADO(A)"]}], "valor_falso": "", "mapa": {"COMUNHÃO PARCIAL DE BENS": "parcial", "COMUNHÃO TOTAL DE BENS": "universal", "SEPARAÇÃO DE BENS": "separacao", "PARTICIPAÇÃO FINAL NOS AQUESTOS": "aquestos"}},
+      "#text_data2": {"origem": "participante.dataCasamentoOuUniaoEstavel", "condicoes": [{"participante.estadoCivil": ["CASADO(A)"]}], "valor_falso": ""},
+      "#chkuniaoestavel1": {"condicoes": [{"participante.estadoCivil": ["SOLTEIRO(A)", "DIVORCIADO(A)", "SEPARADO(A) JUDICIALMENTE", "VIÚVO(A)"], "participante.mantemUniaoEstavel": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_data3": {"origem": "participante.dataCasamentoOuUniaoEstavel", "condicoes": [{"participante.estadoCivil": ["SOLTEIRO(A)", "DIVORCIADO(A)", "SEPARADO(A) JUDICIALMENTE", "VIÚVO(A)"], "participante.mantemUniaoEstavel": ["SIM"]}], "valor_falso": ""},
+      "#chkuniaoestavel2": {"condicoes": [{"participante.estadoCivil": ["SOLTEIRO(A)", "DIVORCIADO(A)", "SEPARADO(A) JUDICIALMENTE", "VIÚVO(A)"], "participante.mantemUniaoEstavel": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkocupacao1": {"condicoes": [{"participante.situacaoOcupacional": ["ATIVO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_ocupacao": {"origem": "participante.profissaoMaiorRendimento", "condicoes": [{"participante.situacaoOcupacional": ["ATIVO"]}], "valor_falso": ""},
+      "#text_localocupa": {"origem": "participante.municipioUfOcupacaoPrincipal", "condicoes": [{"participante.situacaoOcupacional": ["ATIVO"]}], "valor_falso": "", "formato": "MUNICIPIO"},
+      "#text_uf0": {"origem": "participante.municipioUfOcupacaoPrincipal", "condicoes": [{"participante.situacaoOcupacional": ["ATIVO"]}], "valor_falso": "", "formato": "UF"},
+      "#chkocupacao2": {"condicoes": [{"participante.situacaoOcupacional": ["DESEMPREGADO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkocupacao3": {"condicoes": [{"participante.situacaoOcupacional": ["APOSENTADO_OU_PENSIONISTA"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_logradouro": {"origem": "participante.municipioUfResidencia", "formato": "MUNICIPIO"},
+      "#text_uf1": {"origem": "participante.municipioUfResidencia", "formato": "UF"},
+      "#text_compl1": {"origem": "participante.tempoResidenciaAnos"},
+      "#text_compl2": {"origem": "participante.tempoResidenciaMeses"},
+      "#chkresidencia1": {"condicoes": [{"participante.possuiImovel": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkresidencia2": {"condicoes": [{"participante.possuiImovel": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_possuiimovellocal": {"origem": "participante.municipioUfImovelPossuido", "condicoes": [{"participante.possuiImovel": ["SIM"]}], "valor_falso": "", "formato": "MUNICIPIO"},
+      "#text_uf999": {"origem": "participante.municipioUfImovelPossuido", "condicoes": [{"participante.possuiImovel": ["SIM"]}], "valor_falso": "", "formato": "UF"},
+      "#chkir1": {"condicoes": [{"participante.situacaoImpostoRenda": ["ISENTO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_irano1": {"origem": "participante.irAnoBase", "condicoes": [{"participante.situacaoImpostoRenda": ["ISENTO"]}], "valor_falso": ""},
+      "#text_irexerc1": {"origem": "participante.irExercicio", "condicoes": [{"participante.situacaoImpostoRenda": ["ISENTO"]}], "valor_falso": ""},
+      "#chkir2": {"condicoes": [{"participante.situacaoImpostoRenda": ["DECLARACAO_ENTREGUE"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_irano2": {"origem": "participante.irAnoBase", "condicoes": [{"participante.situacaoImpostoRenda": ["DECLARACAO_ENTREGUE"]}], "valor_falso": ""},
+      "#text_irexerc2": {"origem": "participante.irExercicio", "condicoes": [{"participante.situacaoImpostoRenda": ["DECLARACAO_ENTREGUE"]}], "valor_falso": ""},
+      ".editableDiv": {"origem": "participante.enderecoImovelFinanciado"},
+      "#text_logradouro2": {"origem": "participante.municipioUfImovelFinanciado", "formato": "MUNICIPIO"},
+      "#text_uf2": {"origem": "participante.municipioUfImovelFinanciado", "formato": "UF"},
+      "#chkusufruto1": {"condicoes": [{"participante.usufruto": ["NAO_SOU_USUFRUTUARIO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkusufruto2": {"condicoes": [{"participante.usufruto": ["RENUNCIEI_AO_USUFRUTO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#mun_usufruto": {"origem": "participante.municipioUfUsufruto", "formato": "MUNICIPIO", "condicoes": [{"participante.usufruto": ["RENUNCIEI_AO_USUFRUTO"]}], "valor_falso": ""},
+      "#uf_usufruto": {"origem": "participante.municipioUfUsufruto", "formato": "UF", "condicoes": [{"participante.usufruto": ["RENUNCIEI_AO_USUFRUTO"]}], "valor_falso": ""},
+      "#chkmodalidade1": {"condicoes": [{"participante.modalidade": ["AQUISICAO_IMOVEL_CONCLUIDO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad1": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["AQUISICAO_IMOVEL_CONCLUIDO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkmodalidade2": {"condicoes": [{"participante.modalidade": ["AQUISICAO_IMOVEL_EM_CONSTRUCAO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad2": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["AQUISICAO_IMOVEL_EM_CONSTRUCAO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkmodalidade3": {"condicoes": [{"participante.modalidade": ["AQUISICAO_TERRENO_E_CONSTRUCAO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad3": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["AQUISICAO_TERRENO_E_CONSTRUCAO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkmodalidade4": {"condicoes": [{"participante.modalidade": ["CONSTRUCAO_EM_TERRENO_PROPRIO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad4": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["CONSTRUCAO_EM_TERRENO_PROPRIO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkmodalidade5": {"condicoes": [{"participante.modalidade": ["CCFGTS_REFORMA_OU_AMPLIACAO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad5": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["CCFGTS_REFORMA_OU_AMPLIACAO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkmodalidade6": {"condicoes": [{"participante.modalidade": ["CCFGTS_CONCLUSAO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad6": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["CCFGTS_CONCLUSAO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkmodalidade7": {"condicoes": [{"participante.modalidade": ["CCFGTS_MATERIAL_DE_CONSTRUCAO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#text_enquad7": {"origem": "participante.valorModalidade", "condicoes": [{"participante.modalidade": ["CCFGTS_MATERIAL_DE_CONSTRUCAO"]}], "valor_falso": "", "formato": "MOEDA"},
+      "#chkenquadramento1": {"condicoes": [{"participante.enquadramento": ["CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkenquadramento2": {"condicoes": [{"participante.enquadramento": ["PRO_COTISTA"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkenquadramento3": {"condicoes": [{"participante.enquadramento": ["AQUISICAO_MATERIAL_CONSTRUCAO_AMC"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkenquadramento4": {"condicoes": [{"participante.enquadramento": ["AQUISICAO_OU_CONSTRUCAO_A_VISTA"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkenquadramento5": {"condicoes": [{"participante.enquadramento": ["SBPE_COM_USO_DO_FGTS"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#chkenquadramento6": {"condicoes": [{"participante.enquadramento": ["SBPE_CONJUGE_OU_COMPANHEIRO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_1": {"condicoes": [{"participante.enquadramento": ["CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS"], "participante.possui36MesesFgts": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_2": {"condicoes": [{"participante.enquadramento": ["CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS"], "participante.possui36MesesFgts": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_3": {"condicoes": [{"participante.enquadramento": ["CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS"], "participante.jaRecebeuSubsidio": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_4": {"condicoes": [{"participante.enquadramento": ["CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS"], "participante.jaRecebeuSubsidio": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_7": {"condicoes": [{"participante.enquadramento": ["AQUISICAO_MATERIAL_CONSTRUCAO_AMC"], "participante.possui36MesesFgts": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_8": {"condicoes": [{"participante.enquadramento": ["AQUISICAO_MATERIAL_CONSTRUCAO_AMC"], "participante.possui36MesesFgts": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_9": {"condicoes": [{"participante.fgtsFuturo": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_10": {"condicoes": [{"participante.fgtsFuturo": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_11": {"condicoes": [{"participante.utilizaContaFgts": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#sn_12": {"condicoes": [{"participante.utilizaContaFgts": ["NÃO"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "#local_assin": {"origem": "participante.local_assinatura"},
+      "#campoassinatura .end_camp:eq(1)": {"origem": "data.dia"},
+      "#campoassinatura .end_camp:eq(2)": {"origem": "data.mes", "formato": "MAIUSCULAS"},
+      "#campoassinatura .end_camp:eq(3)": {"origem": "data.ano"}
+    },
     "modelo_04": {
       "NOME COMPLETO": "participante.nome_completo",
       "CPF": "participante.cpf_formatado",
@@ -82,6 +166,85 @@
       "DIA": "data.dia",
       "MES": "data.mes",
       "ANO": "data.ano"
+    },
+    "modelo_08": {
+      "X_UL": {"condicoes": [{"global.tipo_unidade": ["UL"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "X_CCA": {"condicoes": [{"global.tipo_unidade": ["CCA"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "X_AG": {"condicoes": [{"global.tipo_unidade": ["AG"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "COD_UL_CCA": {"origem": "global.codigo_unidade", "condicoes": [{"global.tipo_unidade": ["UL", "CCA"]}], "valor_falso": ""},
+      "COD_AG_VINC": {"origem": "global.codigo_agencia_vinculada", "condicoes": [{"global.tipo_unidade": ["UL", "CCA"]}], "valor_falso": ""},
+      "NOME_AGENCIA": {"origem": "global.nome_agencia", "condicoes": [{"global.tipo_unidade": ["UL", "CCA"]}], "valor_falso": ""},
+      "COD_AG_PA": {"origem": "global.codigo_unidade", "condicoes": [{"global.tipo_unidade": ["AG"]}], "valor_falso": ""},
+      "NOME_AGENCIA_PA": {"origem": "global.nome_agencia", "condicoes": [{"global.tipo_unidade": ["AG"]}], "valor_falso": ""},
+      "X_PESQUISA_PF": {"condicoes": [{"global.pesquisa_vendedor_pf": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "X_PESQUISA_PJ": {"condicoes": [{"global.pesquisa_vendedor_pj": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "X_PESQUISA_CONSTRUTOR": {"condicoes": [{"global.pesquisa_construtor": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "X_PESQUISA_RT": {"condicoes": [{"global.pesquisa_responsavel_tecnico": ["SIM"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "NOME_VENDEDOR_1": "participante.1.nome_completo",
+      "CPF_VENDEDOR_1": "participante.1.cpf_formatado",
+      "NOME_CONJUGE_1": "participante.1.conjuge_nome",
+      "CPF_CONJUGE_1": {"origem": "participante.1.conjuge_cpf", "formato": "CPF"},
+      "NOME_VENDEDOR_2": "participante.2.nome_completo",
+      "CPF_VENDEDOR_2": "participante.2.cpf_formatado",
+      "NOME_CONJUGE_2": "participante.2.conjuge_nome",
+      "CPF_CONJUGE_2": {"origem": "participante.2.conjuge_cpf", "formato": "CPF"},
+      "NOME_VENDEDOR_3": "participante.3.nome_completo",
+      "CPF_VENDEDOR_3": "participante.3.cpf_formatado",
+      "NOME_CONJUGE_3": "participante.3.conjuge_nome",
+      "CPF_CONJUGE_3": {"origem": "participante.3.conjuge_cpf", "formato": "CPF"},
+      "NOME_VENDEDOR_4": "participante.4.nome_completo",
+      "CPF_VENDEDOR_4": "participante.4.cpf_formatado",
+      "NOME_CONJUGE_4": "participante.4.conjuge_nome",
+      "CPF_CONJUGE_4": {"origem": "participante.4.conjuge_cpf", "formato": "CPF"},
+      "LOCAL": "participante.local_assinatura",
+      "DIA": "data.dia",
+      "MES": "data.mes",
+      "ANO": "data.ano"
+    },
+    "modelo_09": {
+      "X_UL": {"condicoes": [{"global.tipo_unidade": ["UL"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "X_CCA": {"condicoes": [{"global.tipo_unidade": ["CCA"]}], "valor_verdadeiro": "X", "valor_falso": ""},
+      "COD_UL_CCA": "global.codigo_unidade",
+      "COD_AG_VINC": "global.codigo_agencia_vinculada",
+      "NOME_AGENCIA": "global.nome_agencia",
+      "NOME_CLIENTE": "participante.nome_completo",
+      "CPF_CLIENTE": "participante.cpf_formatado",
+      "LOCAL": "participante.local_assinatura",
+      "DIA": "data.dia",
+      "MES": "data.mes",
+      "ANO": "data.ano"
+    },
+    "modelo_10": {
+      "DECLARACAO_PARENTE": {"modelo": "Eu, {participante.nome_completo}, CPF {participante.cpf_formatado}, estado civil {participante.estado_civil}, declaro, sob as penas da Lei n.º 7.115/1983, que sou {participante.grau_parentesco} do proponente {global.proponente_nome}, CPF {global.proponente_cpf}, com quem resido no endereço {global.endereco_compartilhado} há pelo menos 6 (seis) meses."},
+      "DECLARACAO_CONJUGE": {"modelo": "Eu, {participante.conjuge_nome}, declaro que também não possuo nenhum tipo de rendimento, seja renda formal ou informal, exceto os benefícios temporários de natureza indenizatória, assistencial ou previdenciária, como auxílio-doença, auxílio-acidente, seguro-desemprego, benefício de prestação continuada (BPC) e benefício do Programa Bolsa Família, ou outros que vierem a substituí-los de acordo com a Lei 14.620 de 13/07/2023.", "condicoes": [{"participante.estado_civil": ["Casado(a)", "União Estável"]}], "valor_falso": ""},
+      "DATA": {"origem": "participante.data_assinatura", "formato": "DATA_EXTENSO"}
+    },
+    "modelo_11": {
+      "DECLARACAO": {"modelo": "Eu, {participante.nome_completo}, CPF: {participante.cpf_formatado}, portador(a) do documento {participante.documento_identidade}, {participante.estado_civil}, {participante.profissao}, residente e domiciliado(a) à {participante.endereco}, declaro para os devidos fins que não possuo mais a renda declarada no Imposto de Renda Pessoa Física {participante.exercicio_ir}, item \"{participante.tipo_rendimento}\", advinda do CPF/CNPJ: {participante.fonte_pagadora}, no valor total de R$ {participante.valor_renda}, sendo esta renda descontínua."},
+      "LOCAL_DATA": {"modelo": "{participante.local_assinatura}, {data.dia} de {data.mes} de {data.ano}."},
+      "NOME_ASSINATURA": "participante.nome_completo",
+      "CPF_ASSINATURA": {"modelo": "CPF: {participante.cpf_formatado}"}
+    },
+    "modelo_12": {
+      "DECLARACAO": {"modelo": "Eu, {participante.nome_completo}, CPF: {participante.cpf_formatado}, venho por meio deste requerer o CANCELAMENTO da(s) AVALIAÇÃO(ES) EM MEU NOME. Estou ciente de que a partir do cancelamento da(s) avaliação(es), será necessário atualizar o meu cadastro e solicitar uma nova avaliação de crédito perante a CAIXA ECONÔMICA FEDERAL - CEF."},
+      "TELEFONE": "participante.telefone",
+      "CONTATO": "global.nome_contato",
+      "LOCAL_DATA": {"modelo": "{participante.local_assinatura}, {data.dia} de {data.mes} de {data.ano}."}
+    },
+    "modelo_13": {
+      "ENDERECAMENTO": {"modelo": "Ilustríssima Senhora Agente Delegada do Cartório de Registro de Imóveis do {global.cartorio_oficio}º Ofício Imobiliário deste Município de {global.cartorio_local}", "formato": "MAIUSCULAS"},
+      "QUALIFICACAO": {"modelo": "{participante.nome_completo}, {participante.nacionalidade}, {participante.profissao}, portador(a) do RG nº {participante.rg}, inscrito(a) no CPF sob o nº {participante.cpf_formatado}, {participante.estado_civil}, residente e domiciliado(a) em {participante.endereco}, abaixo assinado(a), dentro do que dispõe a Lei 6.015 de 31/12/1973 e legislação aplicável à espécie, na qualidade de interessado(a) da Matrícula {global.matricula}, vem requerer à Oficial que seja procedida a AVERBAÇÃO do cadastro imobiliário de nº {global.iptu} conforme o constante na Guia de Imposto sobre Transmissão de Bens Imóveis em anexo. Como prova do acima requerido anexa os documentos necessários."},
+      "LOCAL_DATA": {"modelo": "{participante.local_assinatura}, {data.dia} de {data.mes} de {data.ano}."}
+    },
+    "modelo_14": {
+      "MUNICIPIO": "global.municipio_obra",
+      "DECLARACAO": {"modelo": "Eu, {participante.nome_completo}, CPF {participante.cpf_formatado}, responsável técnico pela obra abaixo descrita, localizada no município de {global.municipio_obra}, venho por meio deste requerer a emissão do Certificado de Habite-se para a referida edificação."},
+      "ENDERECO_OBRA": "global.endereco_obra",
+      "TIPO_OBRA": "global.tipo_obra",
+      "BANHEIROS": "global.banheiros_obra",
+      "ALVARA": "global.numero_alvara",
+      "ART_RRT": "global.numero_art_rrt",
+      "LOCAL_DATA": {"modelo": "{participante.local_assinatura}, {data.dia} de {data.mes} de {data.ano}."}
     }
   },
   "perfis": [
@@ -1355,7 +1518,7 @@
         "formato_saida": "PDF",
         "modo_fluxo": "formulario_simples",
         "max_participantes": 1,
-        "identificador": "inicial_01",
+        "identificador": "inicial_01", "categoria": "CAIXA",
         "ordem": 0,
         "usar_paginacao": true,
         "agrupamento_paginas": {
@@ -1370,7 +1533,7 @@
           "FGTS": "FGTS"
         }
       },
-      "modelo": "modelo_01",
+      "modelo": "modelo_15",
       "identificadores_anteriores": [
         "damp_mo29300_036"
       ],
@@ -1500,6 +1663,87 @@
               "tipo": "ENDERECO"
             }
           }
+        },
+        {
+          "chave": "damp_v042_5_9",
+          "novos_campos": [
+            {
+              "depois_de": "usufruto",
+              "campo": {
+                "id": "municipioUfUsufruto",
+                "rotulo": "Município/UF do registro do usufruto",
+                "tipo": "TEXTO",
+                "obrigatorio": true,
+                "placeholder": "Ex.: Camocim/CE",
+                "escopo": "participante",
+                "icone": "location",
+                "aba": "Usufruto",
+                "visivel_quando": [
+                  {
+                    "usufruto": [
+                      "RENUNCIEI_AO_USUFRUTO"
+                    ]
+                  }
+                ],
+                "limpar_quando_oculto": true
+              }
+            },
+            {
+              "depois_de": "enderecoImovelFinanciado",
+              "campo": {
+                "id": "municipioUfImovelFinanciado",
+                "rotulo": "Município/UF do imóvel",
+                "tipo": "TEXTO",
+                "obrigatorio": true,
+                "placeholder": "Ex.: Camocim/CE",
+                "escopo": "participante",
+                "icone": "location",
+                "aba": "Imóvel"
+              }
+            },
+            {
+              "depois_de": "utilizaContaFgts",
+              "campo": {
+                "id": "avisoFgtsCiweb",
+                "rotulo": "Para utilizar o FGTS na operação, é necessário emitir o saque do FGTS pelo CIWEB.",
+                "tipo": "AVISO",
+                "obrigatorio": false,
+                "escopo": "participante",
+                "aba": "FGTS",
+                "visivel_quando": [
+                  {
+                    "utilizaContaFgts": [
+                      "SIM"
+                    ]
+                  }
+                ],
+                "limpar_quando_oculto": true
+              }
+            }
+          ],
+          "campos": {
+            "regimeCasamento": {
+              "opcoes": [
+                "COMUNHÃO TOTAL DE BENS",
+                "SEPARAÇÃO DE BENS",
+                "COMUNHÃO PARCIAL DE BENS",
+                "PARTICIPAÇÃO FINAL NOS AQUESTOS"
+              ],
+              "rotulos_opcoes": {
+                "COMUNHÃO TOTAL DE BENS": "Comunhão total de bens",
+                "SEPARAÇÃO DE BENS": "Separação de bens",
+                "COMUNHÃO PARCIAL DE BENS": "Comunhão parcial de bens",
+                "PARTICIPAÇÃO FINAL NOS AQUESTOS": "Participação final nos aquestos"
+              }
+            },
+            "utilizaContaFgts": {
+              "ajuda": ""
+            }
+          },
+          "remover_campos": [
+            "numeroOperacaoFgts",
+            "autorizaSaqueFgts"
+          ]
         }
       ]
     },
@@ -1735,7 +1979,7 @@
         "formato_saida": "PDF",
         "modo_fluxo": "formulario_simples",
         "max_participantes": 4,
-        "identificador": "inicial_02",
+        "identificador": "inicial_02", "categoria": "CAIXA",
         "ordem": 1
       },
       "modelo": "modelo_02",
@@ -1936,7 +2180,7 @@
         "formato_saida": "PDF",
         "modo_fluxo": "formulario_simples",
         "max_participantes": 4,
-        "identificador": "inicial_03",
+        "identificador": "inicial_03", "categoria": "CAIXA",
         "ordem": 2
       },
       "modelo": "modelo_03",
@@ -2034,7 +2278,7 @@
         "formato_saida": "PDF",
         "modo_fluxo": "formulario_simples",
         "max_participantes": 1,
-        "identificador": "itbi",
+        "identificador": "itbi", "categoria": "Prefeitura e cartório",
         "ordem": 12,
         "usar_paginacao": true,
         "agrupamento_paginas": {
@@ -2178,11 +2422,208 @@
         "formato_saida": "PDF",
         "modo_fluxo": "formulario_simples",
         "max_participantes": 1,
-        "identificador": "isencao_tributos",
+        "identificador": "isencao_tributos", "categoria": "Prefeitura e cartório",
         "ordem": 13
       },
       "modelos": ["modelo_07"],
       "nomes_anteriores": ["Isenção de Tributos Municipais"]
+    },
+    {
+      "perfil": {
+        "nome": "Autorização de Pesquisa (Vendedor)",
+        "formularios": [
+          {"nome": "Autorização de Pesquisa (Vendedor)", "caminho": "", "geracao": "por_processo", "mapeamento": {}, "recurso": "modelo_08"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "tipo_unidade", "rotulo": "Tipo de unidade", "tipo": "SELECAO", "opcoes": ["UL", "CCA", "AG"], "valor_padrao": "CCA", "rotulos_opcoes": {"UL": "UL - Unidade Lotérica", "CCA": "CCA - Correspondente CAIXA AQUI", "AG": "AG - Agência/PA"}, "escopo": "global", "icone": "briefcase", "aba": "Unidade CAIXA"},
+          {"id": "codigo_unidade", "rotulo": "Código da unidade (UL/CCA ou Ag/PA)", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "document", "aba": "Unidade CAIXA"},
+          {"id": "codigo_agencia_vinculada", "rotulo": "Código da agência vinculada", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "document", "aba": "Unidade CAIXA"},
+          {"id": "nome_agencia", "rotulo": "Nome da agência", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "briefcase", "aba": "Unidade CAIXA"},
+          {"id": "pesquisa_vendedor_pf", "rotulo": "Pesquisa do(s) vendedor(es) PF e cônjuge(s)", "tipo": "CHECKBOX", "obrigatorio": false, "valor_padrao": "SIM", "escopo": "global", "icone": "form", "aba": "Consultas desejadas"},
+          {"id": "pesquisa_vendedor_pj", "rotulo": "Pesquisa do(s) vendedor(es) PJ", "tipo": "CHECKBOX", "obrigatorio": false, "escopo": "global", "icone": "form", "aba": "Consultas desejadas"},
+          {"id": "pesquisa_construtor", "rotulo": "Pesquisa do(s) construtor(es) (só CCFGTS)", "tipo": "CHECKBOX", "obrigatorio": false, "escopo": "global", "icone": "form", "aba": "Consultas desejadas"},
+          {"id": "pesquisa_responsavel_tecnico", "rotulo": "Pesquisa do(s) responsável(eis) técnico(s)", "tipo": "CHECKBOX", "obrigatorio": false, "escopo": "global", "icone": "form", "aba": "Consultas desejadas"},
+          {"id": "conjuge_nome", "rotulo": "Nome do cônjuge", "tipo": "TEXTO", "obrigatorio": false, "escopo": "participante", "icone": "person", "aba": "Cônjuge"},
+          {"id": "conjuge_cpf", "rotulo": "CPF do cônjuge", "tipo": "CPF", "obrigatorio": false, "escopo": "participante", "icone": "document", "aba": "Cônjuge"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "pesquisa_vendedor", "categoria": "CAIXA",
+        "ordem": 14
+      },
+      "modelos": ["modelo_08"]
+    },
+    {
+      "perfil": {
+        "nome": "Autorização FGTS",
+        "formularios": [
+          {"nome": "Autorização FGTS", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_09"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "tipo_unidade", "rotulo": "Tipo de unidade", "tipo": "SELECAO", "opcoes": ["UL", "CCA"], "valor_padrao": "CCA", "rotulos_opcoes": {"UL": "UL - Unidade Lotérica", "CCA": "CCA - Correspondente CAIXA AQUI", "AG": "AG - Agência/PA"}, "escopo": "global", "icone": "briefcase", "aba": "Unidade CAIXA"},
+          {"id": "codigo_unidade", "rotulo": "Código da unidade (UL/CCA ou Ag/PA)", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "document", "aba": "Unidade CAIXA"},
+          {"id": "codigo_agencia_vinculada", "rotulo": "Código da agência vinculada", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "document", "aba": "Unidade CAIXA"},
+          {"id": "nome_agencia", "rotulo": "Nome da agência", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "briefcase", "aba": "Unidade CAIXA"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "autorizacao_fgts", "categoria": "CAIXA",
+        "ordem": 15
+      },
+      "modelos": ["modelo_09"]
+    },
+    {
+      "perfil": {
+        "nome": "Declaração PPE",
+        "formularios": [
+          {"nome": "Declaração PPE", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_04"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "ppe_simples", "categoria": "Declarações",
+        "ordem": 16
+      },
+      "modelos": ["modelo_04"]
+    },
+    {
+      "perfil": {
+        "nome": "Declaração de Parentesco",
+        "formularios": [
+          {"nome": "Declaração de Parentesco", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_10"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "estado_civil", "rotulo": "Estado Civil", "tipo": "SELECAO", "opcoes": ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"], "valor_padrao": "Solteiro(a)", "escopo": "participante", "icone": "person", "aba": "Parente (declarante)"},
+          {"id": "grau_parentesco", "rotulo": "Grau de parentesco com o proponente", "tipo": "TEXTO", "placeholder": "Ex: mãe, pai, filho(a), irmão(ã)", "escopo": "participante", "icone": "person", "aba": "Parente (declarante)"},
+          {"id": "conjuge_nome", "rotulo": "Nome do cônjuge/companheiro(a)", "tipo": "TEXTO", "obrigatorio": false, "visivel_quando": [{"estado_civil": ["Casado(a)", "União Estável"]}], "escopo": "participante", "icone": "person", "aba": "Parente (declarante)"},
+          {"id": "proponente_nome", "rotulo": "Nome do proponente", "tipo": "TEXTO", "escopo": "global", "icone": "person", "aba": "Proponente"},
+          {"id": "proponente_cpf", "rotulo": "CPF do proponente", "tipo": "CPF", "escopo": "global", "icone": "document", "aba": "Proponente"},
+          {"id": "endereco_compartilhado", "rotulo": "Endereço onde moram juntos", "tipo": "TEXTO", "placeholder": "Ex: Rua das Flores, 123 - Centro, Camocim-CE", "largura": "cheia", "escopo": "global", "icone": "location", "aba": "Proponente"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "parentesco", "categoria": "Declarações",
+        "ordem": 17
+      },
+      "modelos": ["modelo_10"]
+    },
+    {
+      "perfil": {
+        "nome": "Descontinuidade de Renda",
+        "formularios": [
+          {"nome": "Descontinuidade de Renda", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_11"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "documento_identidade", "rotulo": "Documento de identidade", "tipo": "TEXTO", "placeholder": "Ex: RG nº 2008123456-7 SSP/CE ou CNH nº 00000000 DETRAN-CE", "escopo": "participante", "icone": "document", "aba": "Declarante"},
+          {"id": "estado_civil", "rotulo": "Estado Civil", "tipo": "SELECAO", "opcoes": ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"], "valor_padrao": "Solteiro(a)", "escopo": "participante", "icone": "person", "aba": "Declarante"},
+          {"id": "profissao", "rotulo": "Profissão", "tipo": "TEXTO", "escopo": "participante", "icone": "briefcase", "aba": "Declarante"},
+          {"id": "endereco", "rotulo": "Endereço", "tipo": "TEXTO", "placeholder": "Ex: Rua das Flores, 123 - Centro, Camocim - CE", "escopo": "participante", "icone": "location", "aba": "Declarante"},
+          {"id": "exercicio_ir", "rotulo": "Exercício do IRPF", "tipo": "TEXTO", "placeholder": "Ex: 2025/2026", "escopo": "participante", "icone": "calendar", "aba": "Renda descontinuada"},
+          {"id": "tipo_rendimento", "rotulo": "Tipo de rendimento", "tipo": "SELECAO", "opcoes": ["RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA JURÍDICA PELO TITULAR", "RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA JURÍDICA PELOS DEPENDENTES", "RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA FÍSICA E DO EXTERIOR PELO TITULAR", "RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA FÍSICA E DO EXTERIOR PELOS DEPENDENTES", "RENDIMENTOS ISENTOS E NÃO TRIBUTÁVEIS", "RENDIMENTOS SUJEITOS À TRIBUTAÇÃO EXCLUSIVA / DEFINITIVA", "RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA JURÍDICA PELO TITULAR (IMPOSTO COM EXIGIBILIDADE SUSPENSA)", "RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA JURÍDICA PELOS DEPENDENTES (IMPOSTO COM EXIGIBILIDADE SUSPENSA)", "RENDIMENTOS TRIBUTÁVEIS DE PESSOA JURÍDICA RECEBIDOS ACUMULADAMENTE PELO TITULAR", "RENDIMENTOS TRIBUTÁVEIS DE PESSOA JURÍDICA RECEBIDOS ACUMULADAMENTE PELOS DEPENDENTES"], "valor_padrao": "RENDIMENTOS TRIBUTÁVEIS RECEBIDOS DE PESSOA JURÍDICA PELO TITULAR", "largura": "cheia", "escopo": "participante", "icone": "document", "aba": "Renda descontinuada"},
+          {"id": "fonte_pagadora", "rotulo": "CPF/CNPJ da fonte pagadora", "tipo": "CPF_CNPJ", "escopo": "participante", "icone": "document", "aba": "Renda descontinuada"},
+          {"id": "valor_renda", "rotulo": "Valor total", "tipo": "MOEDA", "escopo": "participante", "icone": "form", "aba": "Renda descontinuada"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "descontinuidade_renda", "categoria": "Declarações",
+        "ordem": 18
+      },
+      "modelos": ["modelo_11"]
+    },
+    {
+      "perfil": {
+        "nome": "Cancelamento de Avaliação",
+        "formularios": [
+          {"nome": "Cancelamento de Avaliação", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_12"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "telefone", "rotulo": "Telefone", "tipo": "TELEFONE", "obrigatorio": false, "placeholder": "Ex: (88) 99999-9999", "escopo": "participante", "icone": "help", "aba": "Contato"},
+          {"id": "nome_contato", "rotulo": "Nome do contato", "tipo": "TEXTO", "obrigatorio": false, "escopo": "global", "icone": "person", "aba": "Contato"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "cancelamento_avaliacao", "categoria": "CAIXA",
+        "ordem": 19
+      },
+      "modelos": ["modelo_12"]
+    },
+    {
+      "perfil": {
+        "nome": "Averbação de Cadastro Imobiliário",
+        "formularios": [
+          {"nome": "Averbação de Cadastro Imobiliário", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_13"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "nacionalidade", "rotulo": "Nacionalidade", "tipo": "TEXTO", "valor_padrao": "brasileiro(a)", "escopo": "participante", "icone": "person", "aba": "Requerente"},
+          {"id": "profissao", "rotulo": "Profissão", "tipo": "TEXTO", "escopo": "participante", "icone": "briefcase", "aba": "Requerente"},
+          {"id": "rg", "rotulo": "RG do Requerente", "tipo": "TEXTO", "placeholder": "Ex: 2008123456-7 SSP/CE", "escopo": "participante", "icone": "document", "aba": "Requerente"},
+          {"id": "estado_civil", "rotulo": "Estado Civil", "tipo": "SELECAO", "opcoes": ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"], "valor_padrao": "Solteiro(a)", "escopo": "participante", "icone": "person", "aba": "Requerente"},
+          {"id": "endereco", "rotulo": "Endereço", "tipo": "TEXTO", "placeholder": "Ex: Rua das Flores, 123 - Centro, Camocim - CE", "escopo": "participante", "icone": "location", "aba": "Requerente"},
+          {"id": "matricula", "rotulo": "Matrícula do Imóvel", "tipo": "TEXTO", "placeholder": "Ex: 12.345", "escopo": "global", "icone": "document", "aba": "Imóvel e Cartório"},
+          {"id": "iptu", "rotulo": "Cadastro imobiliário (inscrição IPTU)", "tipo": "TEXTO", "placeholder": "Ex: 01.02.003.0004.001", "escopo": "global", "icone": "document", "aba": "Imóvel e Cartório"},
+          {"id": "cartorio_oficio", "rotulo": "Ofício Cartório", "tipo": "INTEIRO", "placeholder": "Ex: 2", "valor_padrao": "2", "escopo": "global", "icone": "briefcase", "aba": "Imóvel e Cartório"},
+          {"id": "cartorio_local", "rotulo": "Comarca Cartório", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "valor_padrao": "CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Imóvel e Cartório"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 4,
+        "identificador": "averbacao_cadastro", "categoria": "Prefeitura e cartório",
+        "ordem": 20
+      },
+      "modelos": ["modelo_13"]
+    },
+    {
+      "perfil": {
+        "nome": "Requerimento de Habite-se",
+        "formularios": [
+          {"nome": "Requerimento de Habite-se", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_14"}
+        ],
+        "documentos_extras": [],
+        "campos_entrada": [
+          {"id": "municipio_obra", "rotulo": "Município da obra", "tipo": "TEXTO", "valor_padrao": "Camocim/CE", "escopo": "global", "icone": "location", "aba": "Obra"},
+          {"id": "endereco_obra", "rotulo": "Endereço da obra", "tipo": "TEXTO", "largura": "cheia", "escopo": "global", "icone": "location", "aba": "Obra"},
+          {"id": "tipo_obra", "rotulo": "Residencial ou comercial", "tipo": "SELECAO", "opcoes": ["Residencial", "Comercial"], "valor_padrao": "Residencial", "escopo": "global", "icone": "document", "aba": "Obra"},
+          {"id": "banheiros_obra", "rotulo": "Nº de banheiros", "tipo": "INTEIRO", "escopo": "global", "icone": "form", "aba": "Obra"},
+          {"id": "numero_alvara", "rotulo": "Nº do alvará de construção", "tipo": "TEXTO", "escopo": "global", "icone": "document", "aba": "Obra"},
+          {"id": "numero_art_rrt", "rotulo": "Nº da ART/RRT", "tipo": "TEXTO", "escopo": "global", "icone": "document", "aba": "Obra"},
+          {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
+          {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
+        ],
+        "formato_saida": "PDF",
+        "modo_fluxo": "formulario_simples",
+        "max_participantes": 1,
+        "identificador": "habite_se", "categoria": "Prefeitura e cartório",
+        "ordem": 21
+      },
+      "modelos": ["modelo_14"]
     }
   ]
 }

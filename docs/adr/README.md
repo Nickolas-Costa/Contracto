@@ -47,3 +47,5 @@ por que e como. Números sequenciais com 4 dígitos, definidos sob demanda.
 | 0030 | Conferência editável | passo 1 (atalho para o campo) implementado; edição em modal futura |
 | 0031 | Shell Tauri e instalador NSIS | aceita |
 | 0032 | Contrato em uma etapa e plano de atualização dentro do app | aceita |
+| 0033 | Tempo de abertura: janela imediata, esqueleto e carga tardia | proposta (6.0) |
+| 0034 | Geração e conversão em lote: reaproveitar motores antes de paralelizar | proposta (6.0) |

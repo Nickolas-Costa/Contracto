@@ -658,7 +658,7 @@ def _campos_do_papel(campos, papel: str):
         yield "data_assinatura", "Data da assinatura", "DATA", "global", "contrato.data", []
         yield "local_assinatura", "Local da assinatura", "TEXTO", "global", "contrato.local", []
     for c in campos:
-        if c.id in ("nome_completo", "cpf", "data_assinatura", "local_assinatura"):
+        if c.id in ("nome_completo", "cpf", "data_assinatura", "local_assinatura") or c.tipo == "AVISO":
             continue
         if (c.escopo == "global") == (papel == "compartilhado"):
             yield c.id, c.rotulo, c.tipo, c.escopo, semantica_do_campo(c), c.opcoes

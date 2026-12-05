@@ -26,10 +26,12 @@ class Selections:
 
     def register(self, path: Path, kind: str) -> str:
         path = Path(path).resolve(strict=True)
-        if kind not in {"file", "directory", "backup", "convert"}:
+        if kind not in {"file", "directory", "backup", "convert", "template"}:
             raise SelectionError("Seleção inválida")
         if kind == "file" and (not path.is_file() or path.suffix.lower() not in {".pdf", ".rtf"}):
             raise SelectionError("Arquivo inválido")
+        if kind == "template" and (not path.is_file() or path.suffix.lower() not in {".pdf", ".html", ".htm"}):
+            raise SelectionError("Modelo inválido")
         if kind == "convert" and (not path.is_file() or path.suffix.lower() not in {".pdf", ".rtf", ".doc", ".docx"}):
             raise SelectionError("Arquivo inválido para conversão")
         if kind == "backup" and (not path.is_file() or path.suffix.lower() != ".zip"):
@@ -52,7 +54,7 @@ class Selections:
             try:
                 resolved = item.path.resolve(strict=True)
                 # Rejeita substituição por symlink/junction após a seleção.
-                if resolved != item.path or (kind == "directory" and not resolved.is_dir()) or (kind == "file" and not resolved.is_file()):
+                if resolved != item.path or (kind == "directory" and not resolved.is_dir()) or (kind in ("file", "template") and not resolved.is_file()):
                     raise SelectionError("Seleção alterada")
                 return resolved
             except OSError:

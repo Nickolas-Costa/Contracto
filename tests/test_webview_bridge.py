@@ -53,7 +53,7 @@ class TestWebViewBridge(unittest.TestCase):
             window.get_current_url.return_value = None
             self.assertEqual(bridge.request("GET", "/api/v1/health")["status"], 200)
             public = {name for name in dir(bridge) if not name.startswith("_") and callable(getattr(bridge, name))}
-            self.assertEqual(public, {"request", "select_file", "select_output", "select_backup", "select_documents", "open_result", "open_file", "import_profile", "export_profile", "get_file"})
+            self.assertEqual(public, {"request", "select_file", "select_template", "select_output", "select_backup", "select_documents", "open_result", "open_file", "import_profile", "export_profile", "get_file"})
 
     def test_select_documents_registra_multiplos_para_conversao(self):
         with tempfile.TemporaryDirectory() as folder, LocalServer(profiles=[]) as server:

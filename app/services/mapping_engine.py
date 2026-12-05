@@ -1,5 +1,6 @@
 """Aplica as regras de preenchimento salvas em cada perfil."""
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -44,8 +45,15 @@ def _aplicar_formato(valor: str, formato: str) -> str:
             return ""
     if formato == "MOEDA_SEM_SIMBOLO":
         return valor.replace("R$", "").strip()
+    if formato == "MOEDA":
+        return f"R$ {valor.replace('R$', '').strip()}" if valor else ""
     if formato == "MAIUSCULAS":
         return valor.upper()
+    if formato in ("MUNICIPIO", "UF"):
+        # "Camocim/CE", "CAMOCIM-CE" ou "Camocim - CE": separa a UF (2 letras no fim) do município.
+        partes = re.match(r"^(.*?)\s*[/-]\s*([A-Za-z]{2})$", valor)
+        municipio, uf = (partes.group(1), partes.group(2).upper()) if partes else (valor, "")
+        return municipio if formato == "MUNICIPIO" else uf
     return valor
 
 
@@ -53,7 +61,8 @@ def resolver_especificacao(especificacao: str | dict[str, Any], resolver: Callab
     """Resolve mapeamentos legados ou uma regra declarativa serializável em JSON.
 
     Regras suportam ``origem``, ``formato``, ``condicoes`` (OR de grupos AND),
-    ``valor_verdadeiro``, ``valor_falso``, ``constante`` e ``valor_padrao``.
+    ``valor_verdadeiro``, ``valor_falso``, ``constante``, ``modelo``, ``valor_padrao`` e
+    ``mapa`` (troca o valor resolvido, ex.: "CASADO(A)" -> "casado" de um select HTML).
     """
     if isinstance(especificacao, str):
         return _normalizar(resolver(especificacao))
@@ -68,9 +77,14 @@ def resolver_especificacao(especificacao: str | dict[str, Any], resolver: Callab
         return _normalizar(especificacao.get("valor_verdadeiro", ""))
     if "constante" in especificacao:
         return _normalizar(especificacao.get("constante", ""))
+    if "modelo" in especificacao:
+        # Texto corrido: cada {origem} do modelo vira o valor resolvido.
+        valor = re.sub(r"\{([^{}]+)\}", lambda m: _normalizar(resolver(m.group(1))), str(especificacao["modelo"]))
+        return _aplicar_formato(_normalizar(valor), _normalizar(especificacao.get("formato", "TEXTO")))
 
     origem = _normalizar(especificacao.get("origem", ""))
     valor = _normalizar(resolver(origem)) if origem else ""
     if not valor:
         valor = _normalizar(especificacao.get("valor_padrao", ""))
+    valor = _normalizar((especificacao.get("mapa") or {}).get(valor, valor))
     return _aplicar_formato(valor, _normalizar(especificacao.get("formato", "TEXTO")))

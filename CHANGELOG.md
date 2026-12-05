@@ -3,6 +3,24 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.9.5] - 2026-12-04
+
+### Novos modelos (modo Simples)
+- 8 formulários novos: Autorização FGTS, Autorização de Pesquisa (Vendedor), Cancelamento de Avaliação, Declaração PPE, Declaração de Parentesco, Descontinuidade de Renda, Averbação de Cadastro Imobiliário e Requerimento de Habite-se.
+- **MO 29300 (DAMP) v042 em HTML** é o padrão para quem começa agora: o app preenche a página da CAIXA como um usuário e imprime em PDF pelo Microsoft Edge (sem janela), em escala de 85% (2 páginas, sem a 3ª quase vazia). Com "Manter os campos editáveis", o HTML preenchido e a logo ficam ao lado do PDF. A versão v039 (PDF) continua disponível; quem já usava o DAMP mantém o modelo que tinha.
+- DAMP: regime "Participação final nos aquestos", município/UF do usufruto e do imóvel financiado (campos próprios), aviso para emitir o saque do FGTS pelo CIWEB quando a conta vinculada é usada. Saem o número da operação e o "autoriza saque", que só existem na versão emitida pelo CIWEB.
+
+### Escolha de formulários
+- Busca (ignora acentos e maiúsculas), grupos por categoria (CAIXA, Declarações, Prefeitura e cartório, Meus modelos) com "Selecionar grupo", linhas compactas.
+- Menu ⋯ em cada formulário: trocar a versão do modelo, **Escolher arquivo…** (PDF ou HTML do Explorer; o app guarda uma cópia na sua pasta de dados, com os arquivos que o HTML usa) e **Restaurar padrão**.
+- Sem o Edge, ou se ele falhar, a geração avisa o que fazer (instalar/reparar o Edge ou usar a versão em PDF).
+
+### Corrigido
+- Variável de participante ou global sem valor ficava escrita no PDF com o próprio nome; agora sai em branco.
+
+### Planejado para a 6.0
+- ADR 0033 (tempo de abertura) e ADR 0034 (geração e conversão em lote).
+
 ## [5.8.0] - 2026-11-26
 
 ### Novo

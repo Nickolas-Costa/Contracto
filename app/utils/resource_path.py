@@ -55,6 +55,11 @@ def mapeamento_configurado(chave: str) -> dict:
     return (carregar_configuracao_inicial().get("mapeamentos") or {}).get(chave, {}).copy()
 
 
+def versoes_do_modelo(chave: str) -> dict[str, str]:
+    """Versões intercambiáveis do mesmo formulário ({recurso: rótulo}, a padrão primeiro), ou {}."""
+    return next((dict(g) for g in carregar_configuracao_inicial().get("versoes") or [] if chave in g), {})
+
+
 def listar_modelos_configurados() -> list[Path]:
     """Retorna os modelos que acompanham o aplicativo."""
     chaves = list((carregar_configuracao_inicial().get("modelos") or {}).keys())

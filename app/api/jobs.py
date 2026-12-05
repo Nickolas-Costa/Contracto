@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import re
 import secrets
 import shutil
 import tempfile
@@ -11,7 +12,8 @@ from pathlib import Path
 
 from models.participant import Participant
 from ports import binaries
-from services.generator_service import gerar_documentos_de_perfis, validar_antes_de_gerar
+from services.generator_service import gerar_documentos_de_perfis, resolver_caminho_formulario, validar_antes_de_gerar
+from services.html_form_service import EXTENSOES_HTML, recursos_locais
 from services.pdfa_converter import ProcessoCanceladoError
 from services import pdf_extraction
 from services.profile_composer import combinar_perfis
@@ -23,7 +25,9 @@ from utils import config_manager
 from utils.cpf_validator import validar_cpf
 from utils.filename_utils import nome_pasta_processo
 from utils.logger import contexto_log_api
+from utils import profile_manager
 from utils.profile_manager import PARTES_ENDERECO, carregar_perfis
+from utils.resource_path import modelo_configurado, versoes_do_modelo
 
 from .models import Error, JobState, FileResult
 from .selections import SelectionError, Selections
@@ -76,6 +80,29 @@ def _mover_inline(output: Path, files: list[Path]) -> list[Path]:
     return finais
 
 
+def _guardar_modelo(origem: Path, perfil) -> Path:
+    """Copia o modelo escolhido (e a logo de um HTML) para a pasta de dados do app.
+
+    O perfil passa a apontar para a cópia: o original pode ser movido ou apagado sem quebrar o perfil.
+    """
+    nome = re.sub(r"[^\w\- ]", "_", perfil.identificador or perfil.nome).strip() or "perfil"
+    pasta = profile_manager._caminho_perfis().parent / "modelos" / nome
+    if origem.parent == pasta:
+        return origem
+    extras = recursos_locais(origem) if origem.suffix.lower() in EXTENSOES_HTML else []
+    faltam = [r for r in extras if not (origem.parent / r).is_file()]
+    if faltam:
+        raise ApiError("invalid_template", "Coloque na mesma pasta do HTML: " + ", ".join(faltam), 422)
+    nova = pasta.with_name(nome + ".novo")
+    shutil.rmtree(nova, ignore_errors=True)
+    nova.mkdir(parents=True)
+    for arquivo in [origem.name, *extras]:
+        shutil.copy2(origem.parent / arquivo, nova / arquivo)
+    shutil.rmtree(pasta, ignore_errors=True)  # cópia anterior deste perfil (do próprio app)
+    nova.rename(pasta)
+    return pasta / origem.name
+
+
 class Jobs:
     def __init__(self, profiles=None, max_jobs=200):
         self.selections = Selections()
@@ -115,13 +142,57 @@ class Jobs:
 
     def catalog(self):
         # Caminhos e mapeamentos internos dos templates nunca saem pelo HTTP.
-        return [{"profile_id": key, "name": p.nome, "mode": p.modo_fluxo,
+        return [{"profile_id": key, "name": p.nome, "mode": p.modo_fluxo, "category": p.categoria,
                  "max_participants": p.max_participantes,
                  "formularios": [{"nome": f.nome, "geracao": f.geracao} for f in p.formularios],
                  "documentos_extras": [{"rotulo": d.rotulo, "nome_padrao": d.nome_padrao}
                                         for d in p.documentos_extras],
+                 "template": self._modelo(p),
                  "fields": self._tabelas([asdict(c) for c in p.campos_entrada])}
                 for key, p in self.profiles.items()]
+
+    @staticmethod
+    def _modelo(p):
+        """Versão em uso, versões disponíveis e, se houver, só o nome do arquivo escolhido pelo usuário."""
+        if not p.formularios:
+            return None
+        f = p.formularios[0]
+        return {"version": f.recurso, "file": Path(f.caminho).name if f.caminho else "",
+                "versions": [{"id": k, "label": v} for k, v in versoes_do_modelo(f.recurso).items()]}
+
+    def set_template(self, key, request):
+        """Troca o arquivo do 1º formulário do perfil e salva no perfil do usuário."""
+        if (request.version is None) == (request.file_id is None):
+            raise ApiError("invalid_template", "Informe a versão ou o arquivo do modelo")
+        with self._lock:
+            perfil = self.profiles.get(key)
+        if perfil is None or not perfil.formularios:
+            raise ApiError("profile_not_found", "Perfil não encontrado", 404)
+        form = perfil.formularios[0]
+        candidatos = versoes_do_modelo(form.recurso) or {form.recurso: ""}
+        if request.file_id:
+            caminho = self.selections.resolve(request.file_id, "template")
+            html = caminho.suffix.lower() in EXTENSOES_HTML
+            # O mapeamento depende do tipo: um HTML só entra numa versão HTML (e PDF numa PDF).
+            e_html = lambda c: c is not None and c.suffix.lower() in EXTENSOES_HTML
+            mesmo_tipo = [r for r in candidatos if e_html(modelo_configurado(r) if r else resolver_caminho_formulario(form)) == html]
+            if not mesmo_tipo:
+                raise ApiError("invalid_template", f"Este modelo não aceita arquivo {'HTML' if html else 'PDF'}", 422)
+            recurso = form.recurso if form.recurso in mesmo_tipo else mesmo_tipo[0]
+            with contexto_log_api():
+                caminho = _guardar_modelo(caminho, perfil)
+        else:
+            if request.version not in candidatos:
+                raise ApiError("invalid_template", "Versão não disponível para este modelo", 422)
+            caminho, recurso = "", request.version
+        with contexto_log_api():
+            salvo = profile_manager.obter_perfil(perfil.nome)
+            if salvo is None or not salvo.formularios:
+                raise ApiError("profile_not_found", "Perfil não encontrado", 404)
+            salvo.formularios[0].caminho, salvo.formularios[0].recurso = str(caminho), recurso
+            profile_manager.atualizar_perfil(perfil.nome, salvo)
+        self.refresh_profiles()
+        return {"status": "updated", "template": self._modelo(salvo)}
 
     def refresh_profiles(self):
         """Recarrega o catálogo do disco após CRUD, preservando os IDs da
@@ -234,7 +305,8 @@ class Jobs:
                                                formularios_ativos=forms,
                                                manter_editavel=getattr(request, "manter_editavel", False))
             if result.avisos or not result.arquivos_gerados:
-                raise ApiError("generation_failed", "Não foi possível gerar todos os formulários")
+                # O motivo vai para a tela (ex.: Edge ausente ou com defeito), não só "falhou".
+                raise ApiError("generation_failed", " ".join(result.avisos) or "Não foi possível gerar todos os formulários")
             metadata.update({path: {"origin": "generated", "participants": result.participantes_por_arquivo.get(path, [])}
                              for path in result.arquivos_gerados})
             return result.arquivos_gerados
@@ -507,6 +579,8 @@ class Jobs:
                                 publish_dir = destination
                             results = []
                             for source, path in zip(files, finales):
+                                if path.suffix.lower() not in {".pdf", ".rtf"}:
+                                    continue  # HTML editável e a logo dele: ficam na pasta, fora da lista de PDFs
                                 file_id = self.selections.register(path, "file")
                                 registered.append(file_id)
                                 detail = (metadata or {}).get(source, {"origin": "imported", "participants": []})

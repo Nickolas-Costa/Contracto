@@ -267,6 +267,15 @@ async fn select_output(webview: Webview) -> Value {
 }
 
 #[tauri::command]
+async fn select_template(webview: Webview) -> Value {
+    if !autorizada(&webview) {
+        return nao_autorizada();
+    }
+    let p = dialogo(&webview).add_filter("Modelos (*.pdf;*.html;*.htm)", &["pdf", "html", "htm"]).blocking_pick_file();
+    selecionar(&webview, "template", p).await
+}
+
+#[tauri::command]
 async fn select_backup(webview: Webview) -> Value {
     if !autorizada(&webview) {
         return nao_autorizada();
@@ -519,7 +528,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
-            request, select_file, select_output, select_backup, select_documents,
+            request, select_file, select_template, select_output, select_backup, select_documents,
             import_profile, export_profile, open_result, open_file, get_file, check_update, install_update
         ])
         .on_window_event(|window, evento| match evento {

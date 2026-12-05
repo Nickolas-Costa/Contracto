@@ -50,6 +50,7 @@ TIPOS_CAMPO_ENTRADA = [
     "TEXTO", "TEXTO_LONGO", "CPF", "CNPJ", "CPF_CNPJ", "PIS_PASEP",
     "DATA", "MOEDA", "AREA", "INTEIRO", "ANO", "TELEFONE", "EMAIL",
     "SELECAO", "CHECKBOX", "ENDERECO",
+    "AVISO",  # só texto na tela (o rótulo), sem valor; aparece conforme `visivel_quando`
 ]
 
 
@@ -138,6 +139,8 @@ class Perfil:
     agrupamento_paginas: dict[str, str] = field(default_factory=dict)
     # Apresentação sugerida dos campos SELECAO: "select" (dropdown) ou "checkbox".
     apresentacao: str = "select"
+    # Grupo no bloco de escolha do modo Simples (ex.: "CAIXA"); vazio vai para "Meus modelos".
+    categoria: str = ""
 
     def usa_modelos_embutidos(self) -> bool:
         """Retorna True se usar os formulários embutidos (PPE e 1º Imóvel sem caminhos)."""
@@ -234,6 +237,8 @@ def _aplicar_correcoes(perfil: Perfil, correcoes: list[dict]) -> None:
         if not chave or chave in perfil.correcoes_aplicadas:
             continue
         ajustes = correcao.get("campos", {}) or {}
+        remover = set(correcao.get("remover_campos", []) or [])
+        perfil.campos_entrada = [c for c in perfil.campos_entrada if c.id not in remover]
         # Campo novo entra depois de `depois_de` (ou no fim) se o perfil ainda não o tem.
         for novo in correcao.get("novos_campos", []) or []:
             campo_novo = CampoEntrada(**_so_campos(CampoEntrada, novo["campo"]))
@@ -336,6 +341,7 @@ def carregar_perfis(forcar_disco: bool = False) -> list[Perfil]:
         if existente.nome in entrada["nomes_anteriores"]:
             existente.nome = inicial.nome
         existente.ordem = inicial.ordem
+        existente.categoria = inicial.categoria
         if not getattr(existente, "_campos_definidos", True):
             existente.campos_entrada = copy.deepcopy(inicial.campos_entrada)
         if not getattr(existente, "_documentos_definidos", True):

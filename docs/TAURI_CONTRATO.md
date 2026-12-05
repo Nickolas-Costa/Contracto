@@ -12,6 +12,7 @@ métodos de `pywebview.api` com os mesmos argumentos na ordem abaixo.
 |---|---|---|---|
 | `request` | `method`, `path`, `payload?` | `{status, data}` | Só `GET/POST/PUT/DELETE`; `path` casa `^/api/v1/[A-Za-z0-9/%._-]+$`; corpo ≤ 1 MiB; token e `Origin` anexados **pelo shell**, nunca pela página; página não autorizada → `403 unauthorized_page` |
 | `select_file` | — | `{selection_id, name}` \| `{cancelled}` \| `{code}` | Diálogo nativo; PDF/RTF; registra seleção `file` |
+| `select_template` | — | idem | PDF/HTML/HTM; seleção `template` (arquivo do modelo de um perfil) |
 | `select_output` | — | idem | Diálogo de pasta; seleção `directory` |
 | `select_backup` | — | idem | `.zip`; seleção `backup` |
 | `select_documents` | — | `{selection_ids, names, rejected?}` | Multi-seleção PDF/RTF/DOC/DOCX; seleção `convert` |

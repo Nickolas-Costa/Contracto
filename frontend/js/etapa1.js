@@ -47,7 +47,8 @@
     // composto não aparece marcado (smoke: "one initial profile").
     // Fase 0: sincroniza também os botões do seletor de modelos (>2
     // contratos), que usam aria-pressed em vez de input:checked.
-    document.querySelectorAll("#lista-formularios input").forEach(el=>{ el.checked=selected.includes(el.value); });
+    document.querySelectorAll("#lista-formularios .form-card input").forEach(el=>{ el.checked=selected.includes(el.value); });
+    window.ContractoFormularios.sincronizar(selected);
     document.querySelectorAll("#seletor-modelos .seletor-item").forEach(btn=>{
       btn.setAttribute("aria-pressed", selected.includes(btn.value) ? "true" : "false");
     });
@@ -61,6 +62,14 @@
       const e = window.ContractoEndereco.criar({field, index, global, owner, id, form: form(), busy, touch: () => touch(owner, id), changed, atualizar});
       host.append(e.wrap);
       controls.push({field, index, id, owner, wrap: e.wrap, error: e.error, get input() { return e.ativo(); }});
+      return;
+    }
+    if (field.tipo === "AVISO") { // só texto de orientação; não vai para o documento
+      const wrap = document.createElement("div"); wrap.className = "field field-wide";
+      const nota = document.createElement("p"); nota.className = "field-aviso"; nota.setAttribute("role", "note"); nota.textContent = field.rotulo || "";
+      const error = document.createElement("div"); error.hidden = true;
+      wrap.append(nota, error); host.append(wrap);
+      controls.push({field, index, id, owner, wrap, error, input: nota});
       return;
     }
     const wrap = document.createElement("div"); wrap.className = "field";
@@ -164,6 +173,7 @@
       });
     }
     if(field.calculo){const note=document.createElement("p");note.className="field-note";note.id=input.id+"-nota";note.textContent="Calculado a partir dos dados informados.";wrap.append(note);input.setAttribute("aria-describedby",error.id+" "+note.id);}
+    if(field.ajuda){const dica=document.createElement("p");dica.className="field-note";dica.id=input.id+"-ajuda";dica.textContent=field.ajuda;wrap.append(dica);input.setAttribute("aria-describedby",(input.getAttribute("aria-describedby")||"")+" "+dica.id);}
     controls.push({field,index,id,owner,wrap,input,error});
   }
   function recalcularLocal() {
@@ -348,7 +358,7 @@
     $("limite-participantes").textContent=draft.people.length+" de "+maximum+" participante(s)";
     const badge=$("badge-participantes");
     if(badge) badge.textContent=draft.people.length+" participante(s)";
-    document.querySelectorAll('[data-editable], #lista-formularios input, #data-assinatura, #local-assinatura, #modo-simples, #modo-contrato, #modo-conversao').forEach(el=>el.disabled=busy());
+    document.querySelectorAll('[data-editable], #lista-formularios .form-card input, #data-assinatura, #local-assinatura, #modo-simples, #modo-contrato, #modo-conversao').forEach(el=>el.disabled=busy());
     const btn=$("btn-ver-pendencias");btn.hidden=!pending.length&&!opcionais.length;
     btn.onclick=()=>{reviewing=true;atualizar();abrirListaPendencias();};
     return pending;
@@ -527,32 +537,8 @@
       return;
     }
     if (seletor) { seletor.replaceChildren(); seletor.hidden = true; }
-    const grid = document.createElement("div");
-    grid.className = "forms-grid";
-    filtrados.forEach(p=>{
-      const label=document.createElement("label");
-      label.className = "form-card";
-      const input=document.createElement("input");
-      input.type = "checkbox";
-      input.value=p.profile_id;
-      input.checked=selected.includes(p.profile_id);
-      input.addEventListener("change",()=>{
-        if(busy()){input.checked=!input.checked;return;}
-        selecionar([...grid.querySelectorAll("input:checked")].map(el=>el.value));
-      });
-      const corpo = document.createElement("span");
-      corpo.className = "form-card-corpo";
-      const nome = document.createElement("strong");
-      nome.textContent = nomeExibicao(p);
-      const meta = document.createElement("span");
-      meta.className = "hint";
-      const nCampos = (p.fields || []).length;
-      meta.textContent = (p.max_participants > 1 ? "Até " + p.max_participants + " participantes" : "1 participante") + (nCampos ? " · " + nCampos + " campos" : "");
-      corpo.append(nome, meta);
-      label.append(input, corpo);
-      grid.append(label);
-    });
-    $("lista-formularios").append(grid);
+    window.ContractoFormularios.montar($("lista-formularios"), filtrados, {
+      selecionados: () => selected, ocupado: busy, selecionar, nome: nomeExibicao, recarregar: recarregarCatalogo});
     // Fase 0: #buscar-perfis pertence à tela Perfis e já é gerenciado por
     // ligar()/carregarTelaPerfis() via renderProfilesManagement. Amarrá-lo
     // aqui a renderProfilesList() disparava dois renders conflitantes.

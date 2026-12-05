@@ -24,6 +24,12 @@ class ComposeInput(Model):
     profile_ids: list[Id] = Field(min_length=1, max_length=20)
 
 
+class TemplateInput(Model):
+    """Arquivo de um perfil: uma versão que acompanha o app (`version`) ou um arquivo escolhido (`file_id`)."""
+    version: Annotated[str, StringConstraints(pattern=r"^modelo_\d{2,3}$")] | None = None
+    file_id: Id | None = None
+
+
 class EmptyInput(Model):
     pass
 

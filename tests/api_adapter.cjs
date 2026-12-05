@@ -5,7 +5,7 @@ const carregar=(extra)=>{const window={addEventListener(){},navigator:{userAgent
   vm.runInNewContext(codigo,{window,navigator:window.navigator,atob:s=>Buffer.from(s,'base64').toString('binary'),Blob:class{constructor(p,o){this.p=p;this.o=o}},Uint8Array});
   return window.ContractoAPI;};
 const comandos=[['selectOutput',[],'select_output',[]],['selectFile',[],'select_file',[]],['selectAttachment',[],'select_file',[]],
- ['selectBackup',[],'select_backup',[]],['selectDocuments',[],'select_documents',[]],['importProfile',[],'import_profile',[]],
+ ['selectBackup',[],'select_backup',[]],['selectTemplate',[],'select_template',[]],['selectDocuments',[],'select_documents',[]],['importProfile',[],'import_profile',[]],
  ['exportProfile',['MCMV'],'export_profile',['MCMV']],['openResult',['job1'],'open_result',['job1']],['openFile',['f1'],'open_file',['f1']],
  ['checkUpdate',[],'check_update',[]],['installUpdate',[],'install_update',[]]];
 (async()=>{

@@ -1,7 +1,7 @@
 /* Único ponto que conhece o shell nativo (pywebview hoje, Tauri v2 depois).
  *
  * Contrato nativo (docs/TAURI_CONTRATO.md): comandos com nome fixo e argumentos
- * nomeados — request, select_file, select_output, select_backup,
+ * nomeados — request, select_file, select_template, select_output, select_backup,
  * select_documents, import_profile, export_profile, open_result, open_file,
  * get_file, check_update, install_update. Sob pywebview viram métodos de `pywebview.api` (argumentos
  * posicionais, na ordem declarada); sob Tauri, `invoke(nome, argumentos)`.
@@ -76,6 +76,7 @@
 
   const selectAttachment = () => nativo("select_file");
   const selectBackup = () => nativo("select_backup");
+  const selectTemplate = () => nativo("select_template");
   const importProfile = () => nativo("import_profile");
   const exportProfile = (nome) => nativo("export_profile", { nome });
   const selectDocuments = () => nativo("select_documents");
@@ -122,6 +123,11 @@
     return request("DELETE", "/api/v1/profiles/" + encodeURIComponent(nome));
   }
 
+  // Troca o arquivo do perfil: {version} (versão do app) ou {file_id} (de selectTemplate).
+  async function setTemplate(profileId, escolha) {
+    return request("PUT", "/api/v1/profiles/" + encodeURIComponent(profileId) + "/template", escolha);
+  }
+
   async function duplicateProfile(nome, novoNome) {
     return request("POST", "/api/v1/profiles/" + encodeURIComponent(nome) + "/duplicate", { novo_nome: novoNome });
   }
@@ -146,6 +152,8 @@
     updateProfile,
     deleteProfile,
     duplicateProfile,
+    setTemplate,
+    selectTemplate,
     selectBackup,
     importProfile,
     exportProfile,

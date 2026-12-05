@@ -12,7 +12,7 @@ from starlette.responses import JSONResponse, Response
 from utils.logger import contexto_log_api
 from version import __version__
 from .jobs import ApiError, capabilities
-from .models import ComposeInput, ConvertInput, EmptyInput, ExtractInput, GenerateInput, IntakeInput, JobState, ProcessInput, PreviewInput
+from .models import ComposeInput, ConvertInput, EmptyInput, TemplateInput, ExtractInput, GenerateInput, IntakeInput, JobState, ProcessInput, PreviewInput
 from .selections import SelectionError
 
 
@@ -33,7 +33,7 @@ def _perfis(operacao):
         raise ApiError("invalid_profile", "Perfil inválido: confira as chaves e os tipos do JSON", 422) from None
 
 
-_APELIDOS = {"name": "nome", "mode": "modo_fluxo", "max_participants": "max_participantes", "fields": "campos_entrada"}
+_APELIDOS = {"name": "nome", "mode": "modo_fluxo", "max_participants": "max_participantes", "fields": "campos_entrada", "category": "categoria"}
 
 
 def _mesclar_edicao(atual: dict, dados: dict) -> dict:
@@ -45,8 +45,8 @@ def _mesclar_edicao(atual: dict, dados: dict) -> dict:
     final = dict(atual)
     for chave, valor in dados.items():
         chave = _APELIDOS.get(chave, chave)
-        if chave in ("profile_id", "identificador"):
-            continue  # o identificador nunca vem da tela: trocá-lo duplicaria um perfil de fábrica
+        if chave in ("profile_id", "identificador", "template"):
+            continue  # o identificador nunca vem da tela (duplicaria um perfil de fábrica); o modelo se troca pelo menu ⋯
         if chave not in atual:
             raise ValueError(f"Chave desconhecida no perfil: '{chave}'.")
         if chave == "formularios":
@@ -214,6 +214,10 @@ def create_app(session):
         novo = _perfis(lambda: profile_manager.duplicar_perfil(nome, novo_nome))
         session.jobs.refresh_profiles()
         return {"status": "duplicated", "nome": novo.nome}
+
+    @app.put("/api/v1/profiles/{profile_id}/template")
+    def set_template(profile_id: str, request: TemplateInput):
+        return session.jobs.set_template(profile_id, request)
 
     @app.post("/api/v1/profiles/compose")
     def compose(request: ComposeInput):
