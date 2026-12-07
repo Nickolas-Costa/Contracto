@@ -19,12 +19,14 @@ _CONFIG_FILE_NAME = "contracto_config.json"
 _DEFAULTS = {
     "aparencia": "light",           # "system", "light", "dark"
     "cor_destaque": "#1E6FB3",      # Azul Institucional
+    "fundo": "ondas",               # "ondas", "brilho", "liso"
     "formato_saida": "PDF/A-2b",    # "PDF/A-2b" ou "PDF"
     "perfil_ativo": "MCMV",
     "formularios_basicos_selecionados": [],
     "local_padrao": "CAMOCIM-CE",
     "tamanho_quadros": "Médio",     # "Pequeno", "Médio", "Grande"
     "primeira_execucao": True,
+    "verificar_atualizacoes": True,  # consulta o GitHub alguns segundos após abrir
     # Municípios do ITBI: prefeitura, comarca e texto da isenção (a lei é municipal).
     "municipios_itbi": [{
         "prefeitura": "CAMOCIM-CE", "comarca": "CAMOCIM-CE",

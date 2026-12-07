@@ -97,6 +97,21 @@ class TestFrontendBase(unittest.TestCase):
         # ADR 0021: nenhum indicador técnico de backend exposto ao usuário final.
         self.assertNotIn('id="conexao"', html)
 
+    def test_tema_inicial_splash_e_fundo(self):
+        from app.utils import config_manager
+        html = (RAIZ / "index.html").read_text(encoding="utf-8")
+        css = (RAIZ / "css/layout.css").read_text(encoding="utf-8")
+        cabeca = html.split("</head>")[0]
+        self.assertIn('<script src="js/tema-inicial.js"></script>', cabeca)
+        self.assertIn('id="splash-texto" role="status"', html)
+        self.assertIn("splash-barra", css)
+        for fundo in ("brilho", "liso"):
+            self.assertIn(f'[data-fundo="{fundo}"]', css)
+        self.assertIn('id="cfg-fundo"', html)
+        self.assertEqual(config_manager.obter_defaults()["fundo"], "ondas")
+        self.assertIs(config_manager.obter_defaults()["verificar_atualizacoes"], True)
+        self.assertIn('id="cfg-verificar-atualizacoes"', html)
+
     def test_estrutura_revisao_visual(self):
         html = (RAIZ / "index.html").read_text(encoding="utf-8")
         css = (RAIZ / "css/layout.css").read_text(encoding="utf-8")
