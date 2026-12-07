@@ -37,7 +37,6 @@
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 </defs></svg>
 <div id="app">
-  <button class="skip-link" id="pular-conteudo" type="button">Pular para o conteúdo</button>
   <header class="toolbar">
     <span class="marca"><img class="brand-mark" src="assets/logo.png" alt="Logotipo do Contracto" width="38" height="38">Contracto</span>
     <nav aria-label="Telas">
@@ -64,7 +63,7 @@
 
   <main id="telas" tabindex="-1">    <section id="tela-inicio" aria-label="Preencher dados">
       <div class="page-heading">
-        <div><p class="eyebrow">Preparação de documentos</p><h1>Um novo documento começa aqui.</h1><p class="hint">Escolha o modelo e preencha os dados. Os campos com * são obrigatórios.</p></div>
+        <div><h1>Um novo documento começa aqui.</h1><p class="hint">Escolha o modelo e preencha os dados. Os campos com * são obrigatórios.</p></div>
       </div>
       <aside class="leitura-banner" id="leitura-banner" aria-label="Leitura de documentos do cliente">
         <span class="leitura-banner-icone" aria-hidden="true"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-doc"/></svg></span>
@@ -76,16 +75,23 @@
         <button class="btn btn-secondary" id="leitura-desfazer" type="button" hidden>Desfazer última leitura</button>
       </aside>
       <div class="workspace"><div class="workspace-main">
-      <div class="card">
+      <div class="card" id="card-selecao">
         <div class="card-header">
           <div><h2 id="titulo-selecao-secao">Seleção de modelo</h2><p class="hint" id="modo-explicacao">No modo <strong>Contrato</strong> escolha apenas 1 contrato.</p></div>
         </div>
         <div id="seletor-modelos" class="modos-seletor" role="group" aria-label="Modelos disponíveis" aria-busy="true"></div>
+        <div id="forms-resumo" hidden>
+          <ul id="forms-chips" class="forms-chips" aria-label="Formulários escolhidos"></ul>
+          <p class="hint" id="forms-vazio">Nenhum formulário escolhido.</p>
+          <button class="btn btn-secondary" id="btn-escolher-formularios" type="button">Escolher formulários</button>
+        </div>
+        <div id="forms-origem">
         <div id="lista-formularios" aria-label="Formulários disponíveis" aria-busy="true">
           <div class="loading-status" role="status"><span class="spinner" aria-hidden="true"></span><span>Buscando modelos…</span></div>
           <div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
         <div id="wrapper-selecionar-todos" hidden><button class="btn btn-secondary btn-sm" id="btn-selecionar-todos" type="button">Selecionar todos</button></div>
+        </div>
       </div>
       <div id="paginacao-form" class="paginacao-form" hidden></div>
       <div id="participantes"></div>
@@ -134,7 +140,7 @@
 
     <section id="tela-conferir" aria-label="Conferir dados" hidden>
       <div class="page-heading">
-        <div><p class="eyebrow">Etapa 2 — Conferência</p><h1>Conferir dados antes de gerar.</h1><p class="hint">Selecione os formulários, anexe os documentos extras, escolha o formato e confira o resumo antes de gerar.</p></div>
+        <div><h1>Conferir dados antes de gerar.</h1><p class="hint">Selecione os formulários, anexe os documentos extras, escolha o formato e confira o resumo antes de gerar.</p></div>
       </div>
       <div class="card" id="secao-forms-dinamicos" hidden>
         <div class="card-header"><div><h2>Formulários do contrato</h2><p class="hint">Marque os formulários que serão gerados e incluídos no pacote final.</p></div><button class="btn btn-secondary btn-sm" id="btn-gerenciar-perfis" type="button">Gerenciar Perfis</button></div>
@@ -172,7 +178,7 @@
     </section>
 
     <section id="tela-etapa2" aria-label="Concluir" hidden>
-      <div class="page-heading"><div><p class="eyebrow">Etapa 3 — Conclusão</p><h1>Documentos do trabalho.</h1><p class="hint">Acompanhe o andamento, veja os PDFs e abra a pasta de destino.</p></div></div>
+      <div class="page-heading"><div><h1>Documentos do trabalho.</h1><p class="hint">Acompanhe o andamento, veja os PDFs e abra a pasta de destino.</p></div></div>
       <div class="card process-card">
         <div class="card-header"><div><h2>Documentos deste trabalho</h2><p class="hint" id="manifesto-resumo"></p></div><span class="section-tag" id="manifesto-status">Aguardando geração</span></div>
         <div id="lista-anexos"></div>
@@ -209,7 +215,6 @@
     <section id="tela-perfis" aria-label="Perfis" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">Biblioteca</p>
           <h1>Perfis de documentos</h1>
           <p class="hint">Crie, duplique, edite, importe e exporte perfis de documentos.</p>
         </div>
@@ -235,7 +240,7 @@
 
     <section id="tela-conversao" aria-label="Conversão de arquivos" hidden>
       <div class="page-heading">
-        <div><p class="eyebrow">Arquivo avulso</p><h1>Converter documentos.</h1><p class="hint">Sem participantes nem perfis: escolha os arquivos, o formato, o nome e a pasta de saída.</p></div>
+        <div><h1>Converter documentos.</h1><p class="hint">Sem participantes nem perfis: escolha os arquivos, o formato, o nome e a pasta de saída.</p></div>
       </div>
       <div class="card">
         <div class="card-header"><div><h2>Arquivos para converter</h2><p class="hint" id="conversao-capacidades">Conferindo recursos locais…</p></div></div>
@@ -276,7 +281,7 @@
     </section>
 
     <section id="tela-config" aria-label="Configurações" hidden>
-      <div class="page-heading"><div><p class="eyebrow">Preferências do Sistema</p><h1>Configurações</h1><p class="hint">Ajuste a aparência e padrões para trabalhar com conforto.</p></div></div>
+      <div class="page-heading"><div><h1>Configurações</h1><p class="hint">Ajuste a aparência e padrões para trabalhar com conforto.</p></div></div>
       <div class="card compact-page">
         <h2>Aparência e Estilo</h2>
         <div class="field-grid">

@@ -191,11 +191,11 @@ class TestFrontendBase(unittest.TestCase):
     def test_ajustes_v4526_topbar_viewer_formato_e_perfis(self):
         html = (RAIZ / "index.html").read_text(encoding="utf-8")
         css = (RAIZ / "css/layout.css").read_text(encoding="utf-8")
-        # Topbar fixa abaixo de calendário/toast/modal/skip-link; estática quando quebra em linhas.
+        # Topbar fixa abaixo de calendário/toast/modal; estática quando quebra em linhas.
         toolbar = re.search(r"\n\.toolbar\{([^}]*)\}", css).group(1)
         self.assertIn("position:sticky", toolbar)
         z = int(re.search(r"z-index:(\d+)", toolbar).group(1))
-        for seletor in (r"\.calendario-overlay", r"#toasts", r"\.overlay", r"\.skip-link"):
+        for seletor in (r"\.calendario-overlay", r"#toasts", r"\.overlay"):
             self.assertLess(z, int(re.search(seletor + r"\{[^}]*z-index:(\d+)", css).group(1)), seletor)
         self.assertRegex(css, r"@media\(max-width:1100px\)\{\.toolbar\{[^}]*position:relative")
         # Visualizador: uma única regra de largura, sem valor fixo em px/vw.

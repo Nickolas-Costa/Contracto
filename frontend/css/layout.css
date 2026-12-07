@@ -50,7 +50,6 @@ button,input,select{font:inherit} button{cursor:pointer} button:disabled{cursor:
 :where(button,input,select,textarea,a,[role="button"],.dropzone):focus-visible{outline:3px solid var(--c-focus);outline-offset:3px}
 #telas:focus,#lista-resultados:focus,.card:focus{outline:none;box-shadow:none}
 #app{position:relative;z-index:1;max-width:1200px;margin:auto;padding:0 var(--space-8) var(--space-8)}
-.skip-link{position:fixed;top:-100px;left:16px;z-index:100;background:var(--c-surface);color:var(--c-primary);padding:12px}.skip-link:focus{top:8px}
 html{scroll-padding-top:96px}
 .toolbar{display:flex;align-items:center;gap:20px;min-height:80px;border-bottom:1px solid var(--c-border);flex-wrap:nowrap;padding:16px 0;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--c-bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .toolbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
@@ -64,7 +63,7 @@ html{scroll-padding-top:96px}
 #btn-ajuda-topo,#btn-config-topo{margin-left:0;margin-right:0;display:inline-flex;align-items:center;border:1px solid var(--c-control-border);border-radius:10px;padding:7px 11px;background:var(--c-surface-variant);color:var(--c-text);font-weight:600;white-space:nowrap}
 #btn-ajuda-topo:hover, #btn-config-topo:hover{background:var(--c-primary-light);color:var(--c-primary)}#btn-config-topo[aria-current="page"]{background:var(--c-primary-light);color:var(--c-primary)}
 .page-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:28px 0 20px}h1{margin:0 0 6px;font-size:28px;font-weight:650;letter-spacing:-.6px;line-height:1.2}
-.eyebrow{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:var(--c-text-secondary);font-weight:700}.hint{color:var(--c-text-secondary);margin:0;font-size:13px}
+.hint{color:var(--c-text-secondary);margin:0;font-size:13px}
 .modos-seletor{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .modos-seletor .seletor-item{border:1px solid var(--c-control-border);border-radius:10px;padding:8px 16px;cursor:pointer;background:var(--c-surface);color:var(--c-text);font-weight:600;min-height:42px;transition:all var(--motion-fast) ease}
 .modos-seletor .seletor-item:hover{background:var(--c-surface-variant)}
@@ -274,7 +273,6 @@ html{scroll-padding-top:96px}
 .stepper button.feito .step-number{font-size:0}.stepper button.feito .step-number::before{font-size:13px}
 /* Cabeçalho de tela: filete de destaque e leitura mais confortável. */
 .page-heading h1{position:relative}
-.eyebrow{display:inline-flex;align-items:center;gap:8px}.eyebrow::before{content:"";width:18px;height:2px;border-radius:1px;background:var(--c-primary)}
 .page-heading .hint{max-width:68ch}
 /* Telas grandes (apenas desktop): a interface cresce junto com a janela. */
 @media(min-width:1500px){#app{max-width:1360px}.field-grid{column-gap:24px}}
@@ -410,3 +408,11 @@ body:has(#splash:not([hidden])) #app{visibility:hidden}
 @media(max-width:900px){.padrao-leitura{grid-template-columns:minmax(0,1fr)}}
 .leitura[data-vazio="true"]{height:min(56dvh,480px)}.leitura[data-vazio="true"] .leitura-intro{flex:none}
 .dropzone-grande{flex:1;justify-content:center;margin:0;min-height:180px}.dropzone-grande strong{font-size:18px}
+
+/* Modo Simples: card compacto com chips; a lista completa abre num modal. */
+.forms-chips{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px}.forms-chips:empty{display:none}
+.forms-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border:1px solid var(--c-primary);border-radius:999px;background:var(--c-primary-light);font-size:13px;font-weight:600}
+.forms-chip button{border:0;background:none;color:inherit;cursor:pointer;min-width:24px;min-height:24px;border-radius:50%;font-size:16px;line-height:1}.forms-chip button:hover{background:var(--c-surface-variant)}
+#forms-resumo .hint{margin-bottom:8px}#forms-resumo .hint[hidden]{display:none}
+#card-selecao.forms-simples>#forms-origem{display:none}
+.modal:has(#forms-origem){width:min(760px,calc(100vw - 48px))}

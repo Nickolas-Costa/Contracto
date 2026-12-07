@@ -104,7 +104,6 @@ function modal() {
     return e;
   }
   const overlay = el("div", "overlay"); overlay.hidden = true;
-  const pular = el("button", "pular-conteudo");
   const titulo = el("h2", "modal-titulo");
   const corpo = el("div", "modal-corpo");
   const acoes = el("div", "modal-acoes");
