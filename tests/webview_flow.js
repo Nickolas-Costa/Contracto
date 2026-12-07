@@ -8,8 +8,7 @@
   try {
     await wait(()=>$('campo-0-endereco'),'form ready: inputs=' + [...document.querySelectorAll('input')].map(i=>i.id).join(','));
     assert([...document.querySelectorAll('#seletor-modelos .seletor-item')].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'one initial profile');
-    const originalURL=location.href;$('pular-conteudo').click();
-    assert(location.href===originalURL,'skip control moves focus without changing trusted URL');
+    assert(!$('pular-conteudo'),'skip link removed; landmarks bypass blocks');
     assert(document.querySelector('.toolbar .modos #modo-simples'),'modos inside toolbar (ADR 0021)');
     assert($('badge-participantes'),'participant badge visible');
     assert(!document.getElementById('conexao'),'backend indicator removed (ADR 0021)');
@@ -66,6 +65,15 @@
     $('modo-simples').click();
     await wait(()=>checkboxes().length===2,'simple lists both profiles');
     assert(checkboxes().filter(c=>c.checked).length===0,'simple starts unselected');
+    assert($('forms-vazio')&&!$('forms-vazio').hidden&&$('btn-escolher-formularios').textContent==='Escolher formulários (2)','simple card is compact and empty');
+    $('btn-escolher-formularios').click();
+    await wait(()=>!$('overlay').hidden&&$('modal-corpo').contains($('lista-formularios')),'picker opens as modal with the list');
+    checkboxes()[0].click();
+    await wait(()=>document.querySelectorAll('#forms-chips .forms-chip').length===1,'chip for the chosen form');
+    [...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Concluir').click();
+    await wait(()=>$('overlay').hidden&&$('card-selecao').contains($('lista-formularios')),'picker closes and gives the list back');
+    document.querySelector('#forms-chips .forms-chip button').click();
+    await wait(()=>!$('forms-vazio').hidden,'chip remove button clears the selection');
     $('modo-contrato').click();
     await wait(()=>document.querySelectorAll('#seletor-modelos .seletor-item').length===2,'contract lists both models');
     $('modo-simples').click();

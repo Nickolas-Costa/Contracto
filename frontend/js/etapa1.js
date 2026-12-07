@@ -358,7 +358,7 @@
     $("limite-participantes").textContent=draft.people.length+" de "+maximum+" participante(s)";
     const badge=$("badge-participantes");
     if(badge) badge.textContent=draft.people.length+" participante(s)";
-    document.querySelectorAll('[data-editable], #lista-formularios .form-card input, #data-assinatura, #local-assinatura, #modo-simples, #modo-contrato, #modo-conversao').forEach(el=>el.disabled=busy());
+    document.querySelectorAll('[data-editable], #lista-formularios .form-card input, #btn-escolher-formularios, #data-assinatura, #local-assinatura, #modo-simples, #modo-contrato, #modo-conversao').forEach(el=>el.disabled=busy());
     const btn=$("btn-ver-pendencias");btn.hidden=!pending.length&&!opcionais.length;
     btn.onclick=()=>{reviewing=true;atualizar();abrirListaPendencias();};
     return pending;
@@ -449,6 +449,7 @@
   }
   function mostrarCarregamentoModelos(texto) {
     const lista = $("lista-formularios"), seletor = $("seletor-modelos");
+    ocultarResumoFormularios();
     if (seletor) { seletor.replaceChildren(); seletor.setAttribute("aria-busy", "true"); }
     if (!lista) return;
     lista.replaceChildren();
@@ -468,7 +469,12 @@
     for (let i = 0; i < 3; i++) skel.append(document.createElement("span"));
     lista.append(status, skel);
   }
+  function ocultarResumoFormularios() {
+    $("card-selecao").classList.remove("forms-simples");
+    $("forms-resumo").hidden = true;
+  }
   function mostrarErroModelos() {
+    ocultarResumoFormularios();
     const lista = $("lista-formularios");
     if (!lista) return;
     lista.replaceChildren();
@@ -521,9 +527,12 @@
     const explicacao = $("modo-explicacao");
     const titulo = $("titulo-selecao-secao");
     if(todosWrap) { todosWrap.hidden = !isSimple; todosWrap.style.textAlign = "right"; }
-    if(titulo) titulo.textContent = isSimple ? "Formulários simples" : "Modelo de contrato";
+    if(titulo) titulo.textContent = isSimple ? "Formulários" : "Modelo de contrato";
     if(explicacao) explicacao.innerHTML = isSimple ? "No modo <strong>Simples</strong> selecione um ou mais formulários em lote." : "No modo <strong>Contrato</strong> escolha apenas 1 contrato.";
     const filtrados = catalog.filter(p => isSimple ? (p.mode === "formulario_simples" || catalog.every(item => item.mode !== "formulario_simples")) : (p.mode === "contrato" || catalog.every(item => item.mode !== "contrato")));
+    // Sem modelos (ou carregando/erro) a lista aparece na página para mostrar o aviso.
+    $("card-selecao").classList.toggle("forms-simples", isSimple && filtrados.length > 0);
+    $("forms-resumo").hidden = !(isSimple && filtrados.length);
     if(!filtrados.length){
       const msg = document.createElement("p"); msg.className="hint"; msg.textContent="Nenhum perfil disponível para este modo."; $("lista-formularios").append(msg); return;
     }

@@ -1,10 +1,11 @@
-/* Bloco de escolha do modo Simples: busca, grupos por categoria (com "selecionar o grupo"), linhas compactas
+/* Escolha do modo Simples: chips dos escolhidos na página e, num modal, busca, grupos por categoria (com "selecionar o grupo"), linhas compactas
  * e menu ⋯ por formulário (versão do modelo, arquivo do Explorer, padrão). Só desenha; a seleção fica na Etapa 1. */
 (function () {
   "use strict";
   const ui = () => window.ContractoUI;
   const api = () => window.ContractoAPI;
   let busca = "";
+  let perfis = [];
   let ctx = null; // {selecionados(), ocupado(), selecionar(ids), nome(p), recarregar()}
 
   const semAcento = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -21,8 +22,10 @@
     });
   }
 
-  function montar(lista, perfis, contexto) {
+  function montar(lista, itensCatalogo, contexto) {
     ctx = contexto;
+    perfis = itensCatalogo;
+    document.getElementById("btn-escolher-formularios").textContent = "Escolher formulários (" + perfis.length + ")";
     const topo = document.createElement("div");
     topo.className = "field forms-topo";
     const campo = document.createElement("input");
@@ -139,7 +142,37 @@
     return det;
   }
 
+  function chips(selecionados) {
+    const ul = document.getElementById("forms-chips");
+    ul.replaceChildren(...perfis.filter(p => selecionados.includes(p.profile_id)).map(p => {
+      const li = document.createElement("li");
+      li.className = "forms-chip";
+      const rotulo = document.createElement("span");
+      rotulo.textContent = ctx.nome(p);
+      const x = document.createElement("button");
+      x.type = "button"; x.textContent = "×";
+      x.setAttribute("aria-label", "Remover " + ctx.nome(p));
+      x.addEventListener("click", () => {
+        if (ctx.ocupado()) return;
+        ctx.selecionar(ctx.selecionados().filter(id => id !== p.profile_id));
+        document.getElementById("btn-escolher-formularios").focus();
+      });
+      li.append(rotulo, x);
+      return li;
+    }));
+    document.getElementById("forms-vazio").hidden = !!ul.children.length;
+  }
+
+  // Abre a lista completa (a mesma #forms-origem da página) no modal e a devolve ao card ao fechar.
+  function abrir() {
+    const origem = document.getElementById("forms-origem"), card = document.getElementById("card-selecao");
+    ui().abrirModal("Escolher formulários", origem, [{texto: "Concluir", primario: true}], () => card.append(origem));
+    document.getElementById("busca-formularios")?.focus();
+  }
+  document.getElementById("btn-escolher-formularios").addEventListener("click", abrir);
+
   function sincronizar(selecionados) {
+    chips(selecionados);
     const resumo = document.getElementById("resumo-formularios");
     if (resumo) resumo.textContent = selecionados.length ? selecionados.length + (selecionados.length > 1 ? " selecionados" : " selecionado") : "";
     document.querySelectorAll("#lista-formularios .forms-grupo-todos").forEach(b => {

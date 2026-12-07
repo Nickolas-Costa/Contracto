@@ -3,13 +3,6 @@
   "use strict";
 
   const ICONES = { success: "✓", info: "i", warning: "!", error: "✕" };
-  // Foco local: um fragmento na URL alteraria a origem exata autorizada da ponte.
-  document.getElementById("pular-conteudo").addEventListener("click",()=>{
-    const main=document.getElementById("telas");main.scrollIntoView({block:"start"});
-    const primeiro=document.querySelector("#tela-inicio:not([hidden]) button:not(:disabled), #tela-inicio:not([hidden]) input, #tela-inicio:not([hidden]) select");
-    if(primeiro)primeiro.focus({preventScroll:true});
-  });
-
   // Fase 1 (DESIGN.md §7): temporário some em 6s com pausa sob hover/foco;
   // erro que exige correção permanece no contexto (duration 0 = persistente).
   // Máximo 3 visíveis: o mais antigo temporário é dispensado.
