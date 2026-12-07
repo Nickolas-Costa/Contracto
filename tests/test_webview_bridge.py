@@ -26,6 +26,22 @@ class TestWebViewBridge(unittest.TestCase):
             self.assertEqual(bridge.request("GET", "/api/v1/health")["status"], 403)
             self.assertEqual(bridge.select_output()["code"], "unauthorized_page")
 
+    def test_extract_usa_timeout_longo_e_demais_rotas_10s(self):
+        from unittest.mock import patch
+        with LocalServer(profiles=[]) as server:
+            bridge = ShellBridge(server)
+            window = Mock()
+            window.get_current_url.return_value = None
+            bridge._attach(window)
+            with patch("webview_shell.build_opener") as opener:
+                opener.return_value.open.return_value.__enter__ = lambda s: s
+                opener.return_value.open.return_value.__exit__ = lambda *a: False
+                opener.return_value.open.return_value.read.return_value = b"{}"
+                bridge.request("POST", "/api/v1/extract", {})
+                self.assertEqual(opener.return_value.open.call_args.kwargs["timeout"], 300)
+                bridge.request("GET", "/api/v1/health")
+                self.assertEqual(opener.return_value.open.call_args.kwargs["timeout"], 10)
+
     def test_native_dialog_cancel_and_selection_id(self):
         with tempfile.TemporaryDirectory() as folder, LocalServer(profiles=[]) as server:
             window = Mock()

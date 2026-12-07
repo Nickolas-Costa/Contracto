@@ -67,7 +67,8 @@ class ShellBridge:
                               headers={"Authorization": f"Bearer {self._server.token}",
                                        "Origin": self._server.origin, "Content-Type": "application/json"})
             try:
-                response = build_opener(ProxyHandler({})).open(request, timeout=10)
+                # A leitura com OCR é síncrona e pode passar de 10 s.
+                response = build_opener(ProxyHandler({})).open(request, timeout=300 if path == "/api/v1/extract" else 10)
             except HTTPError as exc:
                 response = exc
             with response:
