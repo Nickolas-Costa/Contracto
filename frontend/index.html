@@ -8,9 +8,12 @@
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/layout.css">
+<script src="js/tema-inicial.js"></script>
 </head>
 <body>
-<div class="splash" id="splash" role="status" aria-live="polite"><div class="splash-roda" aria-hidden="true"></div><p id="splash-texto">Iniciando o Contracto…</p></div>
+<!-- Fundo já no HTML para o primeiro paint; ui.js só desenha as linhas em #bg-waves-svg. -->
+<div class="bg-waves-container" aria-hidden="true"><div class="bg-glow-orb bg-glow-top"></div><div class="bg-glow-orb bg-glow-bottom"></div><svg class="bg-waves-svg" id="bg-waves-svg" preserveAspectRatio="none" viewBox="0 0 1440 400"></svg></div>
+<div class="splash" id="splash"><img class="splash-logo" src="assets/logo.png" alt="" width="120" height="120"><p class="splash-nome">Contracto</p><p id="splash-texto" role="status" aria-live="polite">Abrindo…</p><div class="splash-barra" aria-hidden="true"></div></div>
 <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
 <symbol id="i-profiles" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
@@ -281,6 +284,10 @@
             <label for="cfg-tema">Tema visual</label>
             <select id="cfg-tema"><option value="sistema">Padrão do sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select>
           </div>
+          <div class="field">
+            <label for="cfg-fundo">Fundo</label>
+            <select id="cfg-fundo"><option value="ondas">Ondas</option><option value="brilho">Brilho suave</option><option value="liso">Liso</option></select>
+          </div>
           <div class="field field-wide">
             <label for="cfg-cor">Cor de destaque</label>
             <div id="cfg-cores" class="color-swatches" role="group" aria-label="Cores predefinidas"></div>
@@ -329,7 +336,8 @@
           </div>
         </div>
 
-        <div class="field-section"><h2>Atualização</h2><p class="hint">O Contracto só consulta a internet quando você clica aqui: ele lê a lista de versões no GitHub e não envia nenhum dado seu.</p>
+        <div class="field-section"><h2>Atualização</h2><p class="hint">O Contracto lê a lista de versões no GitHub, ao clicar aqui e alguns segundos depois de abrir (se a opção abaixo estiver marcada). Nenhum dado seu é enviado.</p>
+          <label class="checkbox-inline"><input type="checkbox" id="cfg-verificar-atualizacoes" checked> Verificar atualizações ao abrir</label>
           <div class="page-actions">
             <button class="btn btn-secondary" id="btn-cfg-atualizar" type="button">Verificar atualizações</button>
           </div>

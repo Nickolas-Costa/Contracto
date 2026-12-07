@@ -318,10 +318,23 @@ kbd{font:600 12px var(--font);padding:2px 8px;border:1px solid var(--c-control-b
 .documento-nome[aria-invalid="true"]{border-color:var(--c-error)}
 
 /* Tela de espera do arranque: o servidor local carrega em segundo plano (app.js esconde ao conectar). */
-.splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--c-bg);color:var(--c-text-secondary)}
+/* Fundo transparente: aparece o fundo do app (ondas/brilho/liso); o conteúdo fica oculto até conectar. */
+.splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--c-text-secondary)}
 .splash[hidden]{display:none}
+body:has(#splash:not([hidden])) #app{visibility:hidden}
+.splash-logo{width:120px;height:120px;object-fit:contain}
+.splash-nome{margin:0;font-size:26px;font-weight:650;letter-spacing:.02em;color:var(--c-text)}
+#splash-texto{margin:0}
+/* Giratório do modal de progresso (ui.js). */
 .splash-roda{width:36px;height:36px;border-radius:50%;border:3px solid var(--c-border);border-top-color:var(--c-primary);animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
+.splash-barra{width:160px;height:3px;border-radius:3px;overflow:hidden;margin-top:4px;background:color-mix(in srgb,var(--c-text) 14%,transparent)}
+.splash-barra::before{content:"";display:block;width:40%;height:100%;border-radius:3px;background:var(--c-primary);animation:splash-barra 1.2s ease-in-out infinite}
+@keyframes splash-barra{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media(prefers-reduced-motion:reduce){.splash-barra::before{animation:none;width:100%;opacity:.5}}
+/* Fundo escolhido em Configurações (data-fundo no <html>, definido já no primeiro paint). */
+[data-fundo="brilho"] .bg-waves-svg{display:none}
+[data-fundo="liso"] .bg-waves-container{display:none}
 /* Conversão sem progresso medido ainda: faixa deslizante em vez de barra parada em 0%. */
 .progresso.indeterminado{overflow:hidden}
 .progresso.indeterminado>div{width:35%!important;animation:indeterminado 1.4s ease-in-out infinite}
@@ -336,6 +349,7 @@ kbd{font:600 12px var(--font);padding:2px 8px;border:1px solid var(--c-control-b
 /* Modo escuro: os indicadores de carregamento usam o azul claro do tema (--c-info) e não a cor de destaque,
    que pode ser escura (ex.: Azul Royal) e some sobre o fundo; a trilha também fica mais visível. */
 [data-theme="dark"] .splash-roda{border-color:color-mix(in srgb,var(--c-text) 24%,transparent);border-top-color:var(--c-info)}
+[data-theme="dark"] .splash-barra::before{background:var(--c-info)}
 [data-theme="dark"] .progresso{background:color-mix(in srgb,var(--c-text) 16%,transparent)}
 [data-theme="dark"] .progresso>div{background:linear-gradient(90deg,var(--c-info),color-mix(in srgb,var(--c-info) 60%,white))}
 

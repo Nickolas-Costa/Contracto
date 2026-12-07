@@ -343,6 +343,22 @@
     document.body.style.backgroundImage = "none";
   }
 
+  function normalizarFundo(v) { return v === "brilho" || v === "liso" ? v : "ondas"; }
+
+  // Fundo vem de data-fundo no <html> (CSS decide o que aparece); guarda no cache do primeiro paint.
+  function aplicarFundo(v) {
+    const fundo = normalizarFundo(v);
+    document.documentElement.dataset.fundo = fundo;
+    try { localStorage.setItem("contracto-fundo", fundo); } catch (_) {}
+    return fundo;
+  }
+
+  // O "change" faz o segmentar() refletir o valor nos botões.
+  function cfgDefinirFundo(v) {
+    const s = document.getElementById("cfg-fundo");
+    if (s) { s.value = normalizarFundo(v); s.dispatchEvent(new Event("change")); }
+  }
+
   // Fase 3 — paridade com o legado (settings_frame.py): "Padrão do Sistema"
   // resolve via matchMedia e acompanha trocas do SO enquanto ativo.
   function resolverTema(pref) {
@@ -379,6 +395,7 @@
     } catch (e) { /* sem armazenamento: segue o claro */ }
     aplicarTema(resolverTema(pref));
     aplicarCor(corSalva || "#1E6FB3");
+    try { aplicarFundo(localStorage.getItem("contracto-fundo")); } catch (_) { aplicarFundo(); }
     if (window.matchMedia) {
       try {
         const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -393,6 +410,7 @@
     }
     const sel = document.getElementById("cfg-tema");
     if (sel) sel.value = (pref === "light" || pref === "dark") ? pref : "sistema";
+    cfgDefinirFundo(document.documentElement.dataset.fundo);
     const input = document.getElementById("cfg-cor");
     const texto = document.getElementById("cfg-cor-texto");
     if (input && corSalva) input.value = corSalva;
@@ -476,7 +494,9 @@
       aplicarTema(resolverTema(pref));
       aplicarCor(cor);
       aplicarLargura(backend.tamanho_quadros);
+      aplicarFundo(backend.fundo);
       desenharFundoSenoidal();
+      cfgDefinirFundo(backend.fundo);
       const sel = document.getElementById("cfg-tema");
       if (sel) sel.value = pref;
       const input = document.getElementById("cfg-cor");
@@ -495,6 +515,7 @@
     const texto = document.getElementById("cfg-cor-texto");
     if (texto) texto.value = salvos.cor;
     marcarSwatch(salvos.cor);
+    cfgDefinirFundo(document.documentElement.dataset.fundo);
     if (window.ContractoAPI && window.ContractoAPI.getSettings) {
       try {
         const r = await window.ContractoAPI.getSettings();
@@ -504,6 +525,7 @@
             const pref = backend.aparencia === "system" ? "sistema" : backend.aparencia;
             if (sel) sel.value = pref;
           }
+          if (typeof backend.fundo === "string") cfgDefinirFundo(backend.fundo);
           if (/^#[0-9A-Fa-f]{6}$/.test(backend.cor_destaque || "")) {
             if (cor) cor.value = backend.cor_destaque;
             if (texto) texto.value = backend.cor_destaque;
@@ -515,6 +537,8 @@
           if (tam && typeof r.data.tamanho_quadros === "string") tam.value = r.data.tamanho_quadros;
           const fmt = document.getElementById("cfg-formato");
           if (fmt && typeof r.data.formato_saida === "string") fmt.value = r.data.formato_saida;
+          const verif = document.getElementById("cfg-verificar-atualizacoes");
+          if (verif) verif.checked = r.data.verificar_atualizacoes !== false;
           window.ContractoMunicipios?.montar(document.getElementById("cfg-municipios"), r.data.municipios_itbi, r.data.municipios_itbi_padrao);
           window.ContractoPadroes?.montar(document.getElementById("cfg-padroes"), r.data.padroes_leitura);
           aplicarLargura(r.data.tamanho_quadros);
@@ -532,12 +556,14 @@
     const fmt = document.getElementById("cfg-formato");
     const corFinal = (/^#[0-9A-Fa-f]{6}$/.test((texto && texto.value) || "") ? texto.value : (cor && cor.value)) || "#1E6FB3";
     const prefFinal = (sel && (sel.value === "dark" || sel.value === "light")) ? sel.value : "sistema";
+    const fundoFinal = normalizarFundo(document.getElementById("cfg-fundo")?.value);
     try {
       localStorage.setItem("contracto-tema", prefFinal);
       localStorage.setItem("contracto-cor", corFinal);
     } catch (e) { /* sem armazenamento */ }
     aplicarTema(resolverTema(prefFinal));
     aplicarCor(corFinal);
+    aplicarFundo(fundoFinal);
     desenharFundoSenoidal();
     if (cor) cor.value = corFinal;
     if (texto) texto.value = corFinal;
@@ -545,10 +571,13 @@
       const payload = {
         local_padrao: ((local && local.value) || "").trim(),
         aparencia: prefFinal === "sistema" ? "system" : prefFinal, // canônico do backend
-        cor_destaque: corFinal
+        cor_destaque: corFinal,
+        fundo: fundoFinal
       };
       if (tam && tam.value) payload.tamanho_quadros = tam.value;
       if (fmt && fmt.value) payload.formato_saida = fmt.value;
+      const verif = document.getElementById("cfg-verificar-atualizacoes");
+      if (verif) payload.verificar_atualizacoes = verif.checked;
       const mun = window.ContractoMunicipios?.ler(document.getElementById("cfg-municipios"));
       if (mun) { payload.municipios_itbi = mun.municipios; payload.municipios_itbi_padrao = mun.padrao; }
       if (window.ContractoPadroes) payload.padroes_leitura = window.ContractoPadroes.ler(document.getElementById("cfg-padroes"));
@@ -590,6 +619,19 @@
     consulta.fechar();
     if (!r || !r.ok) { toast(ERROS_ATUALIZACAO[r && r.code] || "Não foi possível verificar. Confira a conexão com a internet.", "error"); return; }
     if (!r.available) { toast("Você já está na versão mais recente.", "success"); return; }
+    ofertarAtualizacao(r);
+  }
+
+  // Verificação automática ao abrir (agendada pelo app.js): silenciosa, sem toast, e nunca por cima de outro diálogo.
+  async function atualizacaoAoAbrir() {
+    const livre = () => document.getElementById("overlay").hidden;
+    if (!livre()) return;
+    let r = null;
+    try { r = await window.ContractoAPI.checkUpdate(); } catch (_) { return; }
+    if (r && r.ok && r.available && livre()) ofertarAtualizacao(r);
+  }
+
+  function ofertarAtualizacao(r) {
     const corpo = document.createElement("div");
     const titulo = document.createElement("p");
     titulo.textContent = "A versão " + r.version + " está disponível." + (r.portable ? " Esta é a cópia portátil: baixe o novo ZIP na página de versões." : " O aplicativo fecha, instala e abre de novo; perfis e configurações são mantidos.");
@@ -602,8 +644,8 @@
       corpo.append(notas);
     }
     abrirModal("Atualização disponível", corpo, [
-      { texto: "Agora não" },
-      { texto: r.portable ? "Abrir página de download" : "Baixar e instalar", primario: true, aoClicar: async () => {
+      { texto: "Adiar" },
+      { texto: r.portable ? "Abrir página de download" : "Atualizar agora", primario: true, aoClicar: async () => {
         const baixa = r.portable ? null : abrirProgresso("Baixando a atualização");
         baixa?.atualizar("Baixando e validando o instalador…", "Cerca de 50 MB. O aplicativo fecha sozinho ao terminar.");
         let i = null;
@@ -630,6 +672,8 @@
             try { localStorage.setItem("contracto-tema", pref); localStorage.setItem("contracto-cor", r.data.cor_destaque || "#1E6FB3"); } catch (_) {}
             aplicarTema(resolverTema(pref));
             aplicarCor(r.data.cor_destaque || "#1E6FB3");
+            aplicarFundo(r.data.fundo);
+            desenharFundoSenoidal();
             aplicarLargura(r.data.tamanho_quadros);
             await cfgCarregarRascunho();
             toast("Padrões restaurados.", "success");
@@ -640,6 +684,11 @@
   }
   function ligarConfig() {
     renderizarSwatches();
+    const fundoSel = document.getElementById("cfg-fundo");
+    if (fundoSel && !fundoSel.dataset.ligado) {
+      fundoSel.dataset.ligado = "1";
+      segmentar(fundoSel, "Fundo");
+    }
     // Aplica a largura salva logo no arranque (sem exigir abrir Config).
     // Tema/cor vêm do backend via sincronizarTemaBackend() (fonte canônica).
     if (window.ContractoAPI && window.ContractoAPI.getSettings) {
@@ -721,6 +770,7 @@
     const svg = document.getElementById("bg-waves-svg");
     if (!svg) return;
     svg.innerHTML = "";
+    if (document.documentElement.dataset.fundo !== "ondas") return;
     const largura = 1440;
     const altura = 900;
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -809,5 +859,5 @@
     return svg;
   }
 
-  window.ContractoUI = { icone, segmentar, alternarExpansao, toast, abrirModal, abrirProgresso, fecharModal, mostrarTela, irEtapa, sincronizarStepper, aplicarTema, aplicarTemaInicial, sincronizarTemaBackend, desenharFundoSenoidal };
+  window.ContractoUI = { icone, segmentar, alternarExpansao, toast, abrirModal, abrirProgresso, fecharModal, mostrarTela, irEtapa, sincronizarStepper, aplicarTema, aplicarTemaInicial, sincronizarTemaBackend, desenharFundoSenoidal, atualizacaoAoAbrir };
 })();
