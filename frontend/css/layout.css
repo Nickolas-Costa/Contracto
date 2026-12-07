@@ -416,3 +416,20 @@ body:has(#splash:not([hidden])) #app{visibility:hidden}
 #forms-resumo .hint{margin-bottom:8px}#forms-resumo .hint[hidden]{display:none}
 #card-selecao.forms-simples>#forms-origem{display:none}
 .modal:has(#forms-origem){width:min(760px,calc(100vw - 48px))}
+
+/* Configurações em abas: barra de salvar sempre à vista no fim do cartão. */
+.cfg-abas{margin-bottom:18px;max-width:100%;overflow-x:auto}
+[role=tabpanel]>.field-section:first-child{border-top:0;margin-top:0;padding-top:0}
+.cfg-barra{position:sticky;bottom:0;z-index:2;margin:24px -24px -24px;padding:14px 24px;background:var(--c-surface);border-top:1px solid var(--c-border);border-radius:0 0 var(--r-card) var(--r-card)}
+.checkbox-inline{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;min-height:32px}
+.checkbox-inline input[type="checkbox"]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--c-primary)}
+/* Perfis: uma linha por perfil. */
+.perfis-grupo>summary{cursor:pointer;list-style:none}
+.perfis-grupo>summary::-webkit-details-marker{display:none}
+.perfis-grupo>summary::before{content:"▾";display:inline-block;width:1.2em;color:var(--c-text-secondary)}
+.perfis-grupo:not([open])>summary::before{content:"▸"}
+.perfis-lista .profile-item-card{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px}
+.profile-item-texto{min-width:0;display:grid;gap:2px}
+.profile-item-texto .profile-item-meta{font-size:12px}
+.profile-item-card .profile-actions{flex-wrap:nowrap;flex:none}
+.profile-badge-ativo{background:color-mix(in srgb,var(--c-success) 16%,var(--c-surface));color:var(--c-success)}

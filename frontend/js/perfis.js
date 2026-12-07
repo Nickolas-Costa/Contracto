@@ -4,6 +4,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   let ctx = null;
+  let carga = 0, ativo = "";
   const nomeExibicao = (p) => ctx.nomeExibicao(p);
 
   function carregarTelaPerfis() {
@@ -19,8 +20,12 @@
     if (ctx.catalogo() && ctx.catalogo().length) {
       renderProfilesManagement();
     }
-    window.ContractoAPI.getProfiles().then(r => {
-      if (r.status === 200 && Array.isArray(r.data)) {
+    const minha = ++carga;
+    const config = Promise.resolve(window.ContractoAPI.getSettings?.()).catch(() => null);
+    return Promise.all([window.ContractoAPI.getProfiles(), config]).then(([r, cfg]) => {
+      // Resposta de uma carga antiga não pode sobrescrever o catálogo mais novo.
+      if (minha === carga && r.status === 200 && Array.isArray(r.data)) {
+        ativo = cfg?.data?.perfil_ativo || "";
         ctx.definirCatalogo(r.data);
         renderProfilesManagement();
         // CRUD na aba Perfis também atualiza a Etapa 1 sem perder a seleção.
@@ -55,9 +60,11 @@
     Object.keys(rotuloModo).forEach(chave => {
       const itens = filtrados.filter(p => modoDe(p) === chave);
       if (!itens.length) return;
-      const sec = document.createElement("section");
+      const sec = document.createElement("details");
+      sec.open = true;
       sec.className = "perfis-grupo";
       sec.setAttribute("aria-labelledby", "perfis-grupo-" + chave);
+      const sum = document.createElement("summary");
       const h = document.createElement("h3");
       h.id = "perfis-grupo-" + chave;
       h.className = "perfis-grupo-titulo";
@@ -66,68 +73,74 @@
       n.className = "seletor-count";
       n.textContent = " (" + itens.length + ")";
       h.append(n);
-      sec.append(h);
+      sum.append(h);
+      sec.append(sum);
       container.append(sec);
       grupos[chave] = sec;
     });
 
     filtrados.forEach(p => {
+      const nome = p.nome || p.name;
       const card = document.createElement("div");
       card.className = "profile-item-card";
 
-      const header = document.createElement("div");
-      header.className = "profile-item-header";
-
+      const texto = document.createElement("div");
+      texto.className = "profile-item-texto";
       const titleGroup = document.createElement("div");
       titleGroup.className = "profile-item-title";
-
       const title = document.createElement("h4");
-      title.textContent = (typeof nomeExibicao === "function" ? nomeExibicao({ name: p.nome || p.name, nome: p.nome || p.name }) : (p.nome || p.name)) || p.profile_id;
-
+      title.textContent = nomeExibicao({ name: nome, nome }) || p.profile_id;
       const badge = document.createElement("span");
       badge.className = "profile-badge";
-      badge.textContent = (p.modo_fluxo || p.mode) === "formulario_simples" ? "Formulário Simples" : "Contrato Completo";
-
+      badge.textContent = modoDe(p) === "formulario_simples" ? "Formulário Simples" : "Contrato Completo";
       titleGroup.append(title, badge);
+      if (ativo && nome === ativo) {
+        const on = document.createElement("span");
+        on.className = "profile-badge profile-badge-ativo";
+        on.textContent = "Ativo";
+        titleGroup.append(on);
+      }
+      const details = document.createElement("p");
+      details.className = "hint profile-item-meta";
+      const campos = p.campos_entrada || p.fields || [];
+      details.textContent = `${campos.length} campos · ${p.formato_saida || "PDF/A-2b"} · até ${p.max_participantes || 4} participantes`;
+      texto.append(titleGroup, details);
 
       const actionsGroup = document.createElement("div");
       actionsGroup.className = "profile-actions";
-      const btnAtivar = document.createElement("button");
-      btnAtivar.type = "button";
-      btnAtivar.className = "btn btn-primary btn-sm";
-      btnAtivar.textContent = "Ativar"; btnAtivar.prepend(window.ContractoUI.icone("check"));
-      btnAtivar.addEventListener("click", () => ativarPerfil(p.nome || p.name));
       const btnEdt = document.createElement("button");
       btnEdt.type = "button";
       btnEdt.className = "btn btn-secondary btn-sm";
       btnEdt.textContent = "Editar"; btnEdt.prepend(window.ContractoUI.icone("edit"));
       btnEdt.addEventListener("click", () => editarPerfilModal(p));
+      // Mesmo menu ⋯ dos modelos (formularios.js): fecha ao clicar fora e com Esc.
       const menu = document.createElement("details");
-      menu.className = "profile-menu";
+      menu.className = "profile-menu form-menu";
       const sum = document.createElement("summary");
       sum.className = "btn btn-secondary btn-sm";
-      sum.textContent = "Mais ações";
+      sum.textContent = "⋯";
+      sum.setAttribute("aria-label", "Mais ações de " + nome);
+      sum.setAttribute("aria-haspopup", "true");
+      sum.setAttribute("aria-expanded", "false");
+      menu.addEventListener("toggle", () => sum.setAttribute("aria-expanded", String(menu.open)));
+      menu.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; sum.focus(); } });
       menu.append(sum);
       const menuBox = document.createElement("div");
       menuBox.className = "profile-menu-box";
-      [["Duplicar", () => duplicarPerfilModal(p)], ["Exportar", () => exportarPerfilModal(p)], ["Excluir", () => excluirPerfilModal(p)]].forEach(([rot, fn])=>{
+      const acoes = [["Duplicar", () => duplicarPerfilModal(p)], ["Exportar", () => exportarPerfilModal(p)], ["Excluir", () => excluirPerfilModal(p)]];
+      if (nome !== ativo) acoes.unshift(["Ativar", () => ativarPerfil(nome)]);
+      acoes.forEach(([rot, fn]) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "btn btn-secondary btn-sm";
         b.textContent = rot;
         if (rot === "Excluir") b.classList.add("btn-danger");
-        b.addEventListener("click", ()=>{ menu.open = false; fn(); });
+        b.addEventListener("click", () => { menu.open = false; fn(); });
         menuBox.append(b);
       });
       menu.append(menuBox);
-      actionsGroup.append(btnAtivar, btnEdt, menu);
-      header.append(titleGroup, actionsGroup);
+      actionsGroup.append(btnEdt, menu);
 
-      const details = document.createElement("p");
-      details.className = "hint profile-item-meta";
-      const campos = p.campos_entrada || p.fields || [];
-      details.textContent = `${campos.length} campos configurados • Formato: ${p.formato_saida || "PDF/A-2b"} • Máx. participantes: ${p.max_participantes || 4}`;
-
-      card.append(header, details);
+      card.append(texto, actionsGroup);
       grupos[modoDe(p)].append(card);
     });
   }
