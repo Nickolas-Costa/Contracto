@@ -18,7 +18,7 @@ from services.pdfa_converter import (
     converter_lote,
 )
 from utils.ghostscript_setup import esta_disponivel
-from services.process_folder_service import criar_estrutura_pastas
+from services.process_folder_service import ProcessFolderError, criar_estrutura_pastas
 from utils.filename_utils import nome_documento_processo
 from utils.logger import obter_logger
 
@@ -81,7 +81,7 @@ def executar_etapa2(
     # 1. Criar estrutura de pastas
     try:
         pasta_pdfa = criar_estrutura_pastas(pasta_base)
-    except OSError as exc:
+    except ProcessFolderError as exc:
         _logger.error("Não foi possível criar a estrutura em '%s'.", pasta_base, exc_info=True)
         return {
             "sucesso": False,

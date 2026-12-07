@@ -254,7 +254,7 @@ def _validar_via_pikepdf(caminho_pdf: Path) -> bool:
 def _validar_basica(caminho_pdf: Path) -> bool:
     """Validação básica sem pikepdf — busca marcações PDF/A nos bytes do arquivo."""
     try:
-        marcadores = [b"pdfaid:part", b"pdfa:part", b"PDF/A"]
+        marcadores = [b"pdfaid:part", b"pdfa:part"]
         anterior = b""
         with caminho_pdf.open("rb") as arquivo:
             while bloco := arquivo.read(1024 * 1024):

@@ -10,7 +10,6 @@ A manipulação de baixo nível do PDF (abrir, preencher campos, salvar) fica
 inteiramente em `pdf_service.py`.
 """
 
-import re
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,26 +46,13 @@ class ResultadoGeracao:
     participantes_por_arquivo: dict[Path, list[int]] = field(default_factory=dict)
 
 
-_caminho_modelo_cache: dict[tuple[str, str, str, str], Path | None] = {}
-
-
 def resolver_caminho_formulario(f) -> Path | None:
-    """Resolve o caminho de um formulário com cache em memória."""
-    key = (
-        getattr(f, "nome", ""), getattr(f, "caminho", ""),
-        getattr(f, "identificador", ""), getattr(f, "recurso", ""),
-    )
-    if key in _caminho_modelo_cache:
-        return _caminho_modelo_cache[key]
-
-    caminho_resolvido: Path | None = None
+    """Resolve o caminho de um formulário (sem cache: um modelo ausente pode reaparecer)."""
     if f.caminho and Path(f.caminho).exists():
-        caminho_resolvido = Path(f.caminho)
-    elif getattr(f, "recurso", ""):
-        caminho_resolvido = modelo_configurado(f.recurso)
-
-    _caminho_modelo_cache[key] = caminho_resolvido
-    return caminho_resolvido
+        return Path(f.caminho)
+    if getattr(f, "recurso", ""):
+        return modelo_configurado(f.recurso)
+    return None
 
 
 def obter_mapeamento_formulario(f) -> dict[str, str | dict]:

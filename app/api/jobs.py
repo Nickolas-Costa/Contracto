@@ -12,15 +12,12 @@ from pathlib import Path
 
 from models.participant import Participant
 from ports import binaries
-from services.generator_service import gerar_documentos_de_perfis, resolver_caminho_formulario, validar_antes_de_gerar
 from services.html_form_service import EXTENSOES_HTML, recursos_locais
 from services.pdfa_converter import ProcessoCanceladoError
-from services import pdf_extraction
 from services.profile_composer import combinar_perfis
 from services.form_validation import preparar_participantes
 from services.queue_manager import QueueManager
 from services.process_folder_service import criar_estrutura_pastas
-from services.stage2_service import executar_etapa2
 from utils import config_manager
 from utils.cpf_validator import validar_cpf
 from utils.filename_utils import nome_pasta_processo
@@ -171,6 +168,7 @@ class Jobs:
         form = perfil.formularios[0]
         candidatos = versoes_do_modelo(form.recurso) or {form.recurso: ""}
         if request.file_id:
+            from services.generator_service import resolver_caminho_formulario
             caminho = self.selections.resolve(request.file_id, "template")
             html = caminho.suffix.lower() in EXTENSOES_HTML
             # O mapeamento depende do tipo: um HTML só entra numa versão HTML (e PDF numa PDF).
@@ -288,6 +286,7 @@ class Jobs:
         return {"values": [{f.id: p.obter_campo(f.id) for f in fields} for p in participants], "issues": errors}
 
     def _generate_prepared(self, request, profiles, participants, relaxar=False):
+        from services.generator_service import validar_antes_de_gerar  # import tardio: pypdf/pikepdf só quando precisa
         output = self.selections.resolve(request.output_id, "directory")
         for profile in profiles:
             if len(participants) > profile.max_participantes:
@@ -300,6 +299,7 @@ class Jobs:
 
         metadata = {}
         def operation(folder, job, progress):
+            from services.generator_service import gerar_documentos_de_perfis
             result = gerar_documentos_de_perfis(participants, profiles, folder,
                                                cancel_event=job.cancel_event, on_progress=progress,
                                                formularios_ativos=forms,
@@ -362,6 +362,7 @@ class Jobs:
                 target = inputs / f"attachment-{index}{source.suffix.lower()}"
                 shutil.copy2(source, target)
                 attachments[attachment.document_type] = target
+            from services.stage2_service import executar_etapa2
             result = executar_etapa2(folder, participants, generated, attachments,
                                      formato_saida=request.format, cancel_event=job.cancel_event,
                                      on_progress=progress)
@@ -405,6 +406,7 @@ class Jobs:
 
     def extract(self, request):
         """Sugestões de preenchimento lidas dos PDFs; nada é gravado e os valores não vão para log."""
+        from services import pdf_extraction
         profiles = self._profiles(request.profile_ids)
         combinado = combinar_perfis(profiles)
         if combinado.erros or combinado.perfil is None:
@@ -528,6 +530,14 @@ class Jobs:
                     return retry
             if self._closed:
                 raise ApiError("closed", "Sessão encerrada", 503)
+            # Trabalhos terminados não servem mais (as seleções de saída expiram); abre vaga pelos mais antigos.
+            for old in [k for k, s in self._states.items() if s.status in {"completed", "failed", "cancelled"}]:
+                if len(self._states) < self.max_jobs:
+                    break
+                for file_id in self._states.pop(old).file_ids:
+                    self._file_details.pop(file_id, None)
+                self._outputs.pop(old, None)
+                self._requests = {r: v for r, v in self._requests.items() if v[1] != old}
             if len(self._states) >= self.max_jobs:
                 raise ApiError("job_limit", "Limite de trabalhos da sessão; reinicie o aplicativo", 429)
             key = secrets.token_hex(16)

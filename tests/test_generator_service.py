@@ -275,5 +275,13 @@ class TestGeracaoDeDocumentosPontaAPonta(unittest.TestCase):
         self.assertTrue(any("PPE" in f.name for f in resultado.arquivos_gerados))
 
 
+class TestResolverVariavelParticipanteInexistente(unittest.TestCase):
+    def test_campo_de_participante_ausente_vira_vazio(self):
+        from services.generator_service import resolver_variavel
+        p = Participant(nome_completo="Ana")
+        self.assertEqual(resolver_variavel("participante.2.rg", p, [p]), "")
+        self.assertEqual(resolver_variavel("texto fixo", p, [p]), "texto fixo")
+
+
 if __name__ == "__main__":
     unittest.main()

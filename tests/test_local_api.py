@@ -19,7 +19,8 @@ from urllib.request import ProxyHandler, Request, build_opener
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
-from api.models import ComposeInput
+from api.jobs import ApiError, Jobs
+from api.models import ComposeInput, JobState
 from api.selections import SelectionError, Selections
 from server import LocalServer
 from services.generator_service import ResultadoGeracao
@@ -224,7 +225,7 @@ class TestLocalAPI(unittest.TestCase):
             cancel_event.wait(5)
             from services.pdfa_converter import ProcessoCanceladoError
             raise ProcessoCanceladoError()
-        with patch("api.jobs.gerar_documentos_de_perfis", side_effect=blocking):
+        with patch("services.generator_service.gerar_documentos_de_perfis", side_effect=blocking):
             _, first = self.http("/api/v1/jobs/generate", self.payload)
             self.assertTrue(started.wait(2))
             _, second = self.http("/api/v1/jobs/generate", self.payload)
@@ -244,7 +245,7 @@ class TestLocalAPI(unittest.TestCase):
                 from utils.logger import obter_logger
                 obter_logger("geracao").error("private %s %s", self.participant, self.root)
                 raise ValueError(str(self.root) + self.participant["cpf"])
-            with patch("api.jobs.gerar_documentos_de_perfis", side_effect=fail):
+            with patch("services.generator_service.gerar_documentos_de_perfis", side_effect=fail):
                 _, job = self.http("/api/v1/jobs/generate", self.payload)
                 result = self.wait_job(job["job_id"])
             self.assertEqual(result["status"], "failed")
@@ -366,7 +367,7 @@ class TestLocalAPI(unittest.TestCase):
             cancel_event.wait(3)
             from services.pdfa_converter import ProcessoCanceladoError
             raise ProcessoCanceladoError()
-        with patch("api.jobs.executar_etapa2", side_effect=blocking):
+        with patch("services.stage2_service.executar_etapa2", side_effect=blocking):
             _, job = self.http("/api/v1/jobs/process", {"participants": [self.participant],
                                 "output_id": self.output_id, "file_ids": [file_id]})
             self.assertTrue(started.wait(1))
@@ -383,11 +384,34 @@ class TestLocalAPI(unittest.TestCase):
             cancel_event.wait(3)
             from services.pdfa_converter import ProcessoCanceladoError
             raise ProcessoCanceladoError()
-        with patch("api.jobs.gerar_documentos_de_perfis", side_effect=blocking):
+        with patch("services.generator_service.gerar_documentos_de_perfis", side_effect=blocking):
             self.http("/api/v1/jobs/generate", self.payload)
             self.assertTrue(started.wait(1))
             self.server.close()
         self.assertFalse(list(self.output.iterdir()))
+
+
+class TestJobLimit(unittest.TestCase):
+    def test_finished_jobs_are_evicted_but_active_ones_keep_the_limit(self):
+        jobs = Jobs(profiles=[], max_jobs=2)
+        self.addCleanup(jobs.close)
+        a, b, fa, fb = ("%032x" % n for n in range(4))
+        jobs._states = {a: JobState(job_id=a, status="completed", file_ids=[fa]),
+                        b: JobState(job_id=b, status="completed", file_ids=[fb])}
+        jobs._requests = {"r": ("fp", a)}
+        jobs._outputs = {a: "out"}
+        jobs._file_details = {fa: {}, fb: {}}
+        gate = threading.Event()
+        self.addCleanup(gate.set)
+        novo = jobs._submit("x", lambda *_: gate.wait(5))
+        self.assertEqual(len(jobs._states), 2)
+        self.assertNotIn(a, jobs._states)
+        self.assertEqual((jobs._requests, jobs._outputs, set(jobs._file_details)), ({}, {}, {fb}))
+        jobs._states[b].status = "running"
+        with self.assertRaises(ApiError) as erro:
+            jobs._submit("x", lambda *_: None)
+        self.assertEqual(erro.exception.code, "job_limit")
+        self.assertIn(novo.job_id, jobs._states)
 
 
 class TestSelections(unittest.TestCase):

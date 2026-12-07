@@ -31,6 +31,18 @@ class TestFormValidation(unittest.TestCase):
             self.assertEqual(intent["/S"], "/GTS_PDFA1")
             self.assertGreater(len(intent["/DestOutputProfile"].get_object().get_data()), 0)
 
+    def test_pdf_comum_com_texto_pdfa_nao_valida_como_pdfa(self):
+        import tempfile
+        from reportlab.pdfgen import canvas
+        from services.pdfa_converter import validar_pdfa
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / "comum.pdf"
+            c = canvas.Canvas(str(pdf), initialFontName="Helvetica", pageCompression=0)
+            c.setTitle("PDF/A")
+            c.drawString(50, 750, "PDF/A")
+            c.save()
+            self.assertFalse(validar_pdfa(pdf))
+
     def test_pdfa_def_declara_output_intent(self):
         from services.pdfa_converter import _gerar_pdfa_def
         ps = _gerar_pdfa_def("2")

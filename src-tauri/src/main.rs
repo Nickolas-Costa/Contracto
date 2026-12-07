@@ -104,6 +104,10 @@ impl Backend {
             .request(reqwest::Method::from_bytes(metodo.as_bytes()).ok()?, format!("{}{}", self.origem, caminho))
             .bearer_auth(&self.token)
             .header("Origin", &self.origem);
+        // A leitura com OCR é síncrona e pode passar de 10 s.
+        if caminho == "/api/v1/extract" {
+            r = r.timeout(Duration::from_secs(300));
+        }
         if let Some(c) = corpo {
             r = r.header("Content-Type", "application/json").body(c);
         }
@@ -432,7 +436,7 @@ fn portatil() -> bool {
     std::env::current_exe().map_or(true, |exe| !exe.with_file_name("uninstall.exe").exists())
 }
 
-/// Única chamada de rede do aplicativo, e só quando o usuário pede (PRIVACIDADE.md).
+/// Única chamada de rede do aplicativo: a pedido do usuário e, se ele não desligar, uma vez após abrir (PRIVACIDADE.md).
 #[tauri::command]
 async fn check_update(webview: Webview) -> Value {
     if !autorizada(&webview) {
