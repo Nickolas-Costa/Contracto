@@ -3,7 +3,7 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
-## Não lançado
+## [5.10.0] - 2026-12-06
 
 ### Novo
 - Verificação automática de atualização alguns segundos após abrir, com "Atualizar agora" e "Adiar"; desligável em Configurações ("Verificar atualizações ao abrir"). Docs de privacidade atualizados.

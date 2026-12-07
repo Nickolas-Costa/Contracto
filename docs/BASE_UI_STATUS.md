@@ -3,6 +3,9 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Atualização v5.10.0:** splash com logo e barra, tema no primeiro desenho, fundo escolhível, verificação automática
+> de atualização com Adiar, correções da auditoria (ADRs 0035–0038). Pendente: janela visível na hora (ADR 0033, passo 2).
+>
 > **Atualização v5.9.5:** 8 modelos Simples novos, DAMP v042 em HTML impresso pelo Edge, escolha de formulários com busca/grupos/menu ⋯
 > (versão, arquivo próprio, padrão). Planos da 6.0: ADR 0033 (abertura) e 0034 (lote). Pendente: verificar no instalador real e em PC sem Edge.
 
