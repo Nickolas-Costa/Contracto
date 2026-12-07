@@ -711,6 +711,23 @@
         } })
         .catch(() => {});
     }
+    // Abas das Configurações: o rascunho é um só; trocar de aba só mostra outra parte dele.
+    const abas = [...document.querySelectorAll("#cfg-abas [role=tab]")];
+    const irAba = (i, foco) => abas.forEach((b, j) => {
+      b.setAttribute("aria-selected", String(i === j));
+      b.tabIndex = i === j ? 0 : -1;
+      document.getElementById(b.getAttribute("aria-controls")).hidden = i !== j;
+      if (foco && i === j) b.focus();
+    });
+    abas.forEach((b, i) => {
+      b.addEventListener("click", () => irAba(i));
+      b.addEventListener("keydown", e => {
+        const alvo = { ArrowRight: (i + 1) % abas.length, ArrowLeft: (i + abas.length - 1) % abas.length, Home: 0, End: abas.length - 1 }[e.key];
+        if (alvo === undefined) return;
+        e.preventDefault();
+        irAba(alvo, true);
+      });
+    });
     const salvar = document.getElementById("btn-cfg-salvar");
     if (salvar && !salvar.dataset.ligado) {
       salvar.dataset.ligado = "1";

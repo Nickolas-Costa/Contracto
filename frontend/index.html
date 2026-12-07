@@ -278,7 +278,13 @@
     <section id="tela-config" aria-label="Configurações" hidden>
       <div class="page-heading"><div><p class="eyebrow">Preferências do Sistema</p><h1>Configurações</h1><p class="hint">Ajuste a aparência e padrões para trabalhar com conforto.</p></div></div>
       <div class="card compact-page">
-        <h2>Aparência e Estilo</h2>
+        <div class="guia-abas cfg-abas" id="cfg-abas" role="tablist" aria-label="Seções das configurações">
+          <button type="button" role="tab" id="cfg-aba-aparencia" aria-controls="cfg-painel-aparencia" aria-selected="true" tabindex="0">Aparência</button>
+          <button type="button" role="tab" id="cfg-aba-documentos" aria-controls="cfg-painel-documentos" aria-selected="false" tabindex="-1">Documentos</button>
+          <button type="button" role="tab" id="cfg-aba-leitura" aria-controls="cfg-painel-leitura" aria-selected="false" tabindex="-1">Leitura</button>
+          <button type="button" role="tab" id="cfg-aba-sistema" aria-controls="cfg-painel-sistema" aria-selected="false" tabindex="-1">Sistema</button>
+        </div>
+        <div id="cfg-painel-aparencia" role="tabpanel" aria-labelledby="cfg-aba-aparencia">
         <div class="field-grid">
           <div class="field">
             <label for="cfg-tema">Tema visual</label>
@@ -297,14 +303,18 @@
             </div>
             <p class="field-note">Define a cor dos botões primários, seleções e ondas de fundo.</p>
           </div>
+          <div class="field">
+            <label for="cfg-tamanho">Largura dos quadros</label>
+            <select id="cfg-tamanho"><option value="Pequeno">Pequeno</option><option value="Médio">Médio</option><option value="Grande">Grande</option></select>
+          </div>
+        </div>
+        </div>
+        <div id="cfg-painel-documentos" role="tabpanel" aria-labelledby="cfg-aba-documentos" hidden>
+        <div class="field-grid">
           <div class="field field-wide">
             <label for="cfg-local-padrao">Local de assinatura padrão</label>
             <input id="cfg-local-padrao" placeholder="Cidade - UF" autocomplete="off">
             <p class="field-note">Salvo nativamente na configuração do aplicativo (%APPDATA%/Contracto).</p>
-          </div>
-          <div class="field">
-            <label for="cfg-tamanho">Largura dos quadros</label>
-            <select id="cfg-tamanho"><option value="Pequeno">Pequeno</option><option value="Médio">Médio</option><option value="Grande">Grande</option></select>
           </div>
           <div class="field">
             <label for="cfg-formato">Formato de saída padrão</label>
@@ -316,6 +326,10 @@
             <div id="cfg-municipios" role="group" aria-labelledby="cfg-municipios-rotulo"></div>
             <button class="btn btn-secondary" id="btn-cfg-municipio-add" type="button">Adicionar município</button>
           </div>
+        </div>
+        </div>
+        <div id="cfg-painel-leitura" role="tabpanel" aria-labelledby="cfg-aba-leitura" hidden>
+        <div class="field-grid">
           <div class="field field-wide">
             <label id="cfg-padroes-rotulo">Padrões de leitura de documentos</label>
             <p class="field-note">Ensine onde o dado aparece nos seus contratos e textos: por exemplo, o nome do comprador vem depois de "doravante denominado(s) DEVEDOR(ES):" e vai até a vírgula. Os padrões do aplicativo continuam valendo.</p>
@@ -323,19 +337,8 @@
             <button class="btn btn-secondary" id="btn-cfg-padrao-add" type="button">Adicionar padrão</button>
           </div>
         </div>
-
-        <div class="acoes form-actions form-actions-config">
-          <button class="btn btn-secondary" id="btn-cfg-descartar" type="button">Descartar alterações</button>
-          <button class="btn btn-primary" id="btn-cfg-salvar" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-save"/></svg>Salvar configurações</button>
         </div>
-
-        <div class="field-section alerta-manutencao"><h2>Manutenção e recuperação</h2><p class="hint">Ações de reparo e restauração. Restaurar padrões não apaga perfis nem documentos.</p>
-          <div class="page-actions alerta-acoes">
-            <button class="btn btn-secondary btn-alerta" id="btn-cfg-restaurar" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-warning"/></svg>Restaurar padrões</button>
-            <button class="btn btn-secondary btn-alerta" id="btn-cfg-reparo" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-warning"/></svg>Diagnóstico e reparo do sistema</button>
-          </div>
-        </div>
-
+        <div id="cfg-painel-sistema" role="tabpanel" aria-labelledby="cfg-aba-sistema" hidden>
         <div class="field-section"><h2>Atualização</h2><p class="hint">O Contracto lê a lista de versões no GitHub, ao clicar aqui e alguns segundos depois de abrir (se a opção abaixo estiver marcada). Nenhum dado seu é enviado.</p>
           <label class="checkbox-inline"><input type="checkbox" id="cfg-verificar-atualizacoes" checked> Verificar atualizações ao abrir</label>
           <div class="page-actions">
@@ -351,7 +354,17 @@
           </div>
         </div>
 
-
+        <div class="field-section alerta-manutencao"><h2>Manutenção e recuperação</h2><p class="hint">Ações de reparo e restauração. Restaurar padrões não apaga perfis nem documentos.</p>
+          <div class="page-actions alerta-acoes">
+            <button class="btn btn-secondary btn-alerta" id="btn-cfg-restaurar" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-warning"/></svg>Restaurar padrões</button>
+            <button class="btn btn-secondary btn-alerta" id="btn-cfg-reparo" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-warning"/></svg>Diagnóstico e reparo do sistema</button>
+          </div>
+        </div>
+        </div>
+        <div class="acoes form-actions form-actions-config cfg-barra">
+          <button class="btn btn-secondary" id="btn-cfg-descartar" type="button">Descartar alterações</button>
+          <button class="btn btn-primary" id="btn-cfg-salvar" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-save"/></svg>Salvar configurações</button>
+        </div>
       </div>
     </section>
   </main>
