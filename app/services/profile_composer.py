@@ -12,6 +12,102 @@ class ResultadoComposicao:
     erros: list[str]
 
 
+# Páginas seguidas dividem a tela até este total de campos; uma seção nunca é partida.
+CAMPOS_POR_PAGINA = 10
+_FORA_DAS_PAGINAS = {"nome", "nome_completo", "cpf", "data_assinatura", "local_assinatura"}
+
+_ESTADO_CIVIL_SIMPLES = {"SOLTEIRO(A)": "Solteiro(a)", "CASADO(A)": "Casado(a)", "DIVORCIADO(A)": "Divorciado(a)",
+                         "VIÚVO(A)": "Viúvo(a)", "SEPARADO(A) JUDICIALMENTE": "Separado(a) judicialmente"}
+_SEM_CASAMENTO = [k for k in _ESTADO_CIVIL_SIMPLES if k != "CASADO(A)"]
+
+
+def _estado_civil_simples(valores: dict) -> str:
+    legal = str(valores.get("estadoCivil", ""))
+    if legal != "CASADO(A)" and valores.get("mantemUniaoEstavel") == "SIM":
+        return "União Estável"
+    return _ESTADO_CIVIL_SIMPLES.get(legal, legal)
+
+
+def _condicao_estado_civil(valor: str) -> dict:
+    if valor == "União Estável":
+        return {"estadoCivil": _SEM_CASAMENTO, "mantemUniaoEstavel": ["SIM"]}
+    legal = next((k for k, v in _ESTADO_CIVIL_SIMPLES.items() if v == valor), valor)
+    return {"estadoCivil": [legal]} if legal == "CASADO(A)" else {"estadoCivil": [legal], "mantemUniaoEstavel": ["NÃO"]}
+
+
+# Mesmo dado com nomes internos diferentes. Quando os dois aparecem juntos, a tela pede só a fonte (a forma
+# mais detalhada) e o outro é derivado dela: {derivado: (fonte, derivar(valores), condição(valor) -> dict)}.
+EQUIVALENCIAS = {
+    "estado_civil": ("estadoCivil", _estado_civil_simples, _condicao_estado_civil),
+    "telefone": ("comprador_telefone", lambda v: v.get("comprador_telefone", ""), lambda valor: {"comprador_telefone": [valor]}),
+}
+
+
+def preencher_equivalencias(valores: dict) -> None:
+    """Completa o campo derivado a partir da fonte, sem sobrescrever o que já veio preenchido."""
+    for alvo, (fonte, derivar, _) in EQUIVALENCIAS.items():
+        if fonte in valores and not valores.get(alvo):
+            valores[alvo] = derivar(valores)
+
+
+def _unir_equivalentes(campos: list[CampoEntrada], campos_por_id: dict[str, CampoEntrada]) -> None:
+    removidos = {}
+    for alvo, (fonte, _, condicao) in EQUIVALENCIAS.items():
+        derivado, origem = campos_por_id.get(alvo), campos_por_id.get(fonte)
+        if not derivado or not origem or derivado.escopo != origem.escopo:
+            continue
+        origem.obrigatorio = origem.obrigatorio or derivado.obrigatorio
+        if not derivado.ate_participante or not origem.ate_participante:
+            origem.ate_participante = None
+        else:
+            origem.ate_participante = max(origem.ate_participante, derivado.ate_participante)
+        campos.remove(derivado)
+        del campos_por_id[alvo]
+        removidos[alvo] = condicao
+    if not removidos:
+        return
+    # Condições que olhavam o campo removido passam a olhar a fonte: uma alternativa por valor aceito.
+    for campo in campos:
+        novas = []
+        for grupo in campo.visivel_quando:
+            alternativas = [{k: v for k, v in grupo.items() if k not in removidos}]
+            for alvo, condicao in removidos.items():
+                if alvo in grupo:
+                    alternativas = [{**a, **condicao(valor)} for a in alternativas for valor in grupo[alvo]]
+            novas.extend(alternativas)
+        campo.visivel_quando = novas
+
+
+def _juntar_paginas(campos: list[CampoEntrada], agrupamento: dict[str, str]) -> dict[str, str]:
+    """Junta páginas seguidas pequenas até CAMPOS_POR_PAGINA campos e devolve o novo mapa seção -> página."""
+    pagina_da_aba: dict[str, str] = {}
+    contagem: dict[str, int] = {}
+    for campo in campos:
+        aba = (campo.aba or "Geral").strip() or "Geral"
+        pagina = pagina_da_aba.setdefault(aba, agrupamento.get(aba, aba))
+        contagem[pagina] = contagem.get(pagina, 0) + (campo.id not in _FORA_DAS_PAGINAS)
+    grupos: list[list[str]] = []
+    total = 0
+    for pagina, quantidade in contagem.items():
+        if grupos and total + quantidade <= CAMPOS_POR_PAGINA:
+            grupos[-1].append(pagina)
+            total += quantidade
+        else:
+            grupos.append([pagina])
+            total = quantidade
+    nome_do_grupo: dict[str, str] = {}
+    usados: set[str] = set()
+    for grupo in grupos:
+        # "Formulário • Seção" vira só o nome do formulário quando várias seções dividem a página.
+        nome = grupo[0] if len(grupo) == 1 else " · ".join(dict.fromkeys(p.split(" • ", 1)[0] for p in grupo))
+        if nome in usados:
+            nome = " · ".join(grupo)
+        usados.add(nome)
+        for pagina in grupo:
+            nome_do_grupo[pagina] = nome
+    return {aba: nome_do_grupo[pagina] for aba, pagina in pagina_da_aba.items()}
+
+
 def limite_participantes_para_pagina(perfis: list[Perfil], pagina: str | None = None) -> int:
     """Resolve quantos proponentes se aplicam ao formulário da página atual."""
     if not perfis:
@@ -112,6 +208,7 @@ def combinar_perfis(perfis: list[Perfil]) -> ResultadoComposicao:
 
     if erros:
         return ResultadoComposicao(None, list(dict.fromkeys(erros)))
+    _unir_equivalentes(campos, campos_por_id)
 
     nomes = [perfil.nome for perfil in perfis]
     perfil_combinado = Perfil(
@@ -126,9 +223,8 @@ def combinar_perfis(perfis: list[Perfil]) -> ResultadoComposicao:
         modo_fluxo="formulario_simples",
         max_participantes=max(perfil.max_participantes for perfil in perfis),
         usar_paginacao=any(perfil.usar_paginacao for perfil in perfis) or len(perfis) > 1,
-        agrupamento_paginas=(
-            agrupamento_paginas if separar_por_formulario
-            else dict(perfis[0].agrupamento_paginas)
+        agrupamento_paginas=_juntar_paginas(
+            campos, agrupamento_paginas if separar_por_formulario else perfis[0].agrupamento_paginas
         ),
     )
     return ResultadoComposicao(perfil_combinado, [])

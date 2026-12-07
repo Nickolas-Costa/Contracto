@@ -1,6 +1,6 @@
 # ADR 0039 — Telas mais curtas: escolha de formulários, Configurações e Perfis
 
-- **Estado:** aceita; implementada na `main`, ainda sem versão lançada.
+- **Estado:** aceita; implementada na 5.11.0.
 - **Data:** 2026-12-07
 - **Relaciona:** ADR 0036 (pendências de design), ADR 0037 (smoke instável), `docs/DESIGN.md` §7.
 

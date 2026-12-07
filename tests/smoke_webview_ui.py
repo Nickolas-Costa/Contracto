@@ -23,6 +23,8 @@ def main():
     from pypdf import PdfReader
     from server import LocalServer
     from webview_shell import ShellBridge
+    import services.profile_composer as composer
+    composer.CAMPOS_POR_PAGINA = 3  # os perfis sintéticos são pequenos; sem isto caberiam numa página e a navegação ficaria sem teste
     from utils.profile_manager import CampoEntrada, DocumentoExtra, FormularioModelo, Perfil
 
     errors = []

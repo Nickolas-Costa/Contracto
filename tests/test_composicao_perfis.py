@@ -64,10 +64,48 @@ class TestComposicaoPerfis(unittest.TestCase):
 
         resultado = combinar_perfis([primeiro, segundo])
 
-        self.assertEqual(
-            resultado.perfil.obter_abas_disponiveis(),
-            ["ITBI • Partes da operação", "DAMP • Operação"],
-        )
+        # Páginas pequenas dividem a tela; o nome lista os formulários.
+        self.assertEqual(resultado.perfil.obter_abas_disponiveis(), ["ITBI · DAMP"])
+
+    def test_junta_paginas_pequenas_sem_partir_secao(self):
+        campos = lambda aba, n: [CampoEntrada(id=f"{aba}_{i}", rotulo=str(i), aba=aba) for i in range(n)]
+        perfil = Perfil(nome="P", usar_paginacao=True,
+                        campos_entrada=campos("A", 9) + campos("B", 12) + campos("C", 3) + campos("D", 5))
+
+        paginas = combinar_perfis([perfil]).perfil.obter_abas_disponiveis()
+
+        self.assertEqual(paginas, ["A", "B", "C · D"])
+
+    def test_estado_civil_e_telefone_unificados_pela_forma_mais_detalhada(self):
+        from services.profile_composer import preencher_equivalencias
+        damp = Perfil(nome="DAMP", campos_entrada=[
+            CampoEntrada(id="estadoCivil", rotulo="Estado civil", tipo="SELECAO", obrigatorio=True,
+                         opcoes=["SOLTEIRO(A)", "CASADO(A)"]),
+            CampoEntrada(id="mantemUniaoEstavel", rotulo="União estável", tipo="SELECAO", opcoes=["SIM", "NÃO"]),
+            CampoEntrada(id="comprador_telefone", rotulo="Telefone")])
+        declaracao = Perfil(nome="Declaração", campos_entrada=[
+            CampoEntrada(id="estado_civil", rotulo="Estado civil", tipo="SELECAO", opcoes=["Casado(a)", "União Estável"]),
+            CampoEntrada(id="conjuge_nome", rotulo="Cônjuge",
+                         visivel_quando=[{"estado_civil": ["Casado(a)", "União Estável"]}]),
+            CampoEntrada(id="telefone", rotulo="Telefone", obrigatorio=True)])
+
+        perfil = combinar_perfis([damp, declaracao]).perfil
+        campos = {c.id: c for c in perfil.campos_entrada}
+
+        self.assertNotIn("estado_civil", campos)
+        self.assertNotIn("telefone", campos)
+        self.assertTrue(campos["comprador_telefone"].obrigatorio)
+        self.assertEqual(campos["conjuge_nome"].visivel_quando, [
+            {"estadoCivil": ["CASADO(A)"]},
+            {"estadoCivil": ["SOLTEIRO(A)", "DIVORCIADO(A)", "VIÚVO(A)", "SEPARADO(A) JUDICIALMENTE"],
+             "mantemUniaoEstavel": ["SIM"]}])
+        for valores, esperado in [({"estadoCivil": "CASADO(A)"}, "Casado(a)"),
+                                  ({"estadoCivil": "SOLTEIRO(A)", "mantemUniaoEstavel": "SIM"}, "União Estável"),
+                                  ({"estadoCivil": "SEPARADO(A) JUDICIALMENTE"}, "Separado(a) judicialmente")]:
+            valores["comprador_telefone"] = "88999990000"
+            preencher_equivalencias(valores)
+            self.assertEqual(valores["estado_civil"], esperado)
+            self.assertEqual(valores["telefone"], "88999990000")
 
     def test_preserva_extras_de_perfil_unico_e_limpa_na_combinacao(self):
         contrato = Perfil(

@@ -375,7 +375,13 @@ body:has(#splash:not([hidden])) #app{visibility:hidden}
 .pag-aba[aria-selected="true"] .pag-num{background:var(--c-primary);color:var(--c-on-primary)}
 .pag-estado{flex:none;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--c-surface-variant);color:var(--c-text-secondary);font-size:11px;font-weight:700;text-align:center}
 .pag-estado.pendente{background:color-mix(in srgb,var(--c-warning-badge) 18%,var(--c-surface));color:var(--c-warning-badge)}
-.pag-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pag-nav{display:flex;align-items:center;gap:12px}
+.pag-nav progress{flex:1;min-width:80px;height:6px;border:0;border-radius:999px;background:var(--c-surface-variant);accent-color:var(--c-primary)}
+.pag-nav progress::-webkit-progress-bar{background:var(--c-surface-variant);border-radius:999px}
+.pag-nav progress::-webkit-progress-value{background:var(--c-primary);border-radius:999px}
+/* Rodapé paginado: o botão principal (Próxima, ou Gerar na última página) fica sempre à direita. */
+#btn-pagina-proxima{order:2;max-width:340px}#btn-gerar.btn-primary{order:3}
+.pag-proxima-texto{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conf-aviso{margin:0 0 14px;padding:10px 14px;border:1px solid var(--c-border);border-left:4px solid var(--c-warning-badge);border-radius:8px;background:var(--c-surface-variant);font-size:13px}
 /* Documentos do cliente (Simples/Contrato): zona de arrasto baixa e lista. */
 .dropzone-compacta{padding:20px 24px;gap:4px;margin-top:0}.dropzone-compacta .hint{max-width:70ch}

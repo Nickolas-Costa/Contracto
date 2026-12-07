@@ -14,7 +14,7 @@ from models.participant import Participant
 from ports import binaries
 from services.html_form_service import EXTENSOES_HTML, recursos_locais
 from services.pdfa_converter import ProcessoCanceladoError
-from services.profile_composer import combinar_perfis
+from services.profile_composer import combinar_perfis, preencher_equivalencias
 from services.form_validation import preparar_participantes
 from services.queue_manager import QueueManager
 from services.process_folder_service import criar_estrutura_pastas
@@ -278,6 +278,8 @@ class Jobs:
         if any(set(p.campos_dinamicos) - allowed for p in participants):
             raise ApiError("unknown_fields", "Há campos que não pertencem aos perfis selecionados", 422)
         participants, field_errors = preparar_participantes(participants, combined)
+        for participant in participants:
+            preencher_equivalencias(participant.campos_dinamicos)
         return profiles, participants, field_errors
 
     def preview(self, request):

@@ -23,19 +23,24 @@
       });
       abas.append(aba);
     });
+    // Anterior/Próxima ficam no rodapé (Etapa 1); aqui só a posição e o progresso.
     const nav = document.createElement("div");
     nav.className = "pag-nav";
-    const botao = (texto, icone, desativado, destino, antes) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "btn btn-secondary btn-sm"; b.textContent = texto; b.disabled = desativado;
-      antes ? b.prepend(ui().icone(icone)) : b.append(ui().icone(icone));
-      b.addEventListener("click", () => ir(destino));
-      return b;
-    };
     const info = document.createElement("span");
     info.className = "paginacao-indicador"; info.textContent = "Página " + (atual + 1) + " de " + paginas.length;
-    nav.append(botao("Anterior", "back", atual === 0, atual - 1, true), info, botao("Próxima", "advance", atual >= paginas.length - 1, atual + 1, false));
+    const barra = document.createElement("progress");
+    barra.id = "pag-progresso"; barra.max = 1; barra.value = 0; barra.setAttribute("aria-label", "Campos obrigatórios preenchidos");
+    const texto = document.createElement("span");
+    texto.id = "pag-progresso-texto"; texto.className = "hint";
+    nav.append(info, barra, texto);
     host.append(abas, nav);
+  }
+
+  function progresso(feitos, total) {
+    const barra = document.getElementById("pag-progresso"), texto = document.getElementById("pag-progresso-texto");
+    if (!barra || !texto) return;
+    barra.max = Math.max(total, 1); barra.value = feitos;
+    texto.textContent = feitos + " de " + total + " obrigatórios preenchidos";
   }
 
   // Selo de cada aba: quantas pendências a página tem (✓ quando nenhuma).
@@ -71,5 +76,17 @@
     ui().abrirModal(bloqueios.length ? "Revise os campos pendentes" : "Campos sem preencher", wrap, botoes);
   }
 
-  window.ContractoPaginacao = {renderizar, selos, listaPendencias};
+  // Rodapé da Etapa 1: "Próxima" é o botão principal até a última página; "Gerar" só vira principal ali ou quando nada falta.
+  function rodape({paginado, atual, paginas, falta, ocupado, feitos, total}) {
+    const $ = id => document.getElementById(id), ultima = atual >= paginas.length - 1;
+    const anterior = $("btn-pagina-anterior"), proxima = $("btn-pagina-proxima"), gerar = $("btn-gerar");
+    anterior.hidden = !paginado || atual === 0; anterior.disabled = ocupado;
+    proxima.hidden = !paginado || ultima; proxima.disabled = ocupado;
+    if (!proxima.hidden) { proxima.querySelector(".pag-proxima-texto").textContent = "Próxima: " + paginas[atual + 1]; proxima.title = paginas[atual + 1]; }
+    const gerarPrincipal = !paginado || ultima || !falta;
+    gerar.classList.toggle("btn-primary", gerarPrincipal); gerar.classList.toggle("btn-secondary", !gerarPrincipal);
+    progresso(feitos, total);
+  }
+
+  window.ContractoPaginacao = {renderizar, selos, progresso, rodape, listaPendencias};
 })();

@@ -6,7 +6,7 @@
   let catalog = [], selected = [], fields = [], maximum = 1, revision = 0, compositionRevision = 0;
   let ultimaComposicao = null;
   let composing = false, composed = false, loaded = false, bound = false, issues = [], mode = "contrato";
-  let paginas = [], paginaAtual = 0, usarPaginacao = false, agrupamento = {};
+  let paginas = [], paginaAtual = 0, usarPaginacao = false, agrupamento = {}, obrigatorios = {feitos: 0, total: 0};
   const controls = [];
   const touched = new WeakMap(), touchedGlobals = new Set();
   let reviewing = false;
@@ -203,6 +203,13 @@
     if (!host.hidden) window.ContractoPaginacao.renderizar(host, {paginas, atual: paginaAtual, ir: irParaPagina});
     else host.replaceChildren();
   }
+  // Ao trocar de página pelo rodapé, volta ao topo do formulário com o foco no primeiro campo da página.
+  function mudarPagina(delta) {
+    irParaPagina(paginaAtual + delta);
+    $("paginacao-form").scrollIntoView({block: "start"});
+    const alvo = controls.find(c => !c.wrap.hidden && !["nome_completo","cpf"].includes(c.id)) || controls.find(c => !c.wrap.hidden);
+    alvo?.input.focus({preventScroll: true});
+  }
   function irParaPagina(i, focar) {
     const novo = Math.max(0, Math.min(paginas.length - 1, i));
     if (novo === paginaAtual && !focar) return;
@@ -286,7 +293,7 @@
     return p === paginas[paginaAtual];
   }
   function localIssues() {
-    const result=[];
+    const result=[], prog={feitos:0,total:0};
     controls.forEach(c=>{
       const visivelCondicional = form().visible(c.field,values(c.index),c.index+1);
       const naPagina = emPaginaAtual(c);
@@ -310,8 +317,10 @@
         if(c.field.maximo != null && Number(value) > c.field.maximo)message="Use um valor até "+c.field.maximo+".";
       }
       if(c.field.tipo === "SELECAO" && value && !c.field.opcoes.includes(value))message="Selecione uma opção válida.";
+      if(c.field.obrigatorio && c.field.tipo !== "CHECKBOX"){prog.total++; if(!message)prog.feitos++;}
       if(message)result.push({participant:c.index+1,field:c.id,message});
     });
+    obrigatorios=prog;
     // Seção sem campo visível (outra página ou condição) some junto com o título.
     document.querySelectorAll("#participantes .field-section, #campos-globais .field-section").forEach(s=>{
       s.hidden=![...s.querySelectorAll(".field")].some(f=>!f.hidden);
@@ -350,9 +359,10 @@
       if(relaxavel&&!ESSENCIAIS.includes(form().canonical(e.field)))opcionais.push({texto,erro:e});else pending.push(texto);
     });
     atualizarAbas(errors);
-    $("pendencias").textContent=busy() ? "Preparando seus documentos…" : composing ? "Carregando os campos…" : previewPending ? "Conferindo os dados…" : pending.length ? "Complete os dados para gerar." : opcionais.length ? "Dá para gerar; faltam "+opcionais.length+" campo(s) opcional(is)." : "Tudo pronto para gerar.";
+    $("pendencias").textContent=busy() ? "Preparando seus documentos…" : composing ? "Carregando os campos…" : previewPending ? "Conferindo os dados…" : pending.length ? (obrigatorios.total>obrigatorios.feitos ? "Faltam "+(obrigatorios.total-obrigatorios.feitos)+" campo(s) obrigatório(s)." : "Complete os dados para gerar.") : opcionais.length ? "Dá para gerar; faltam "+opcionais.length+" campo(s) opcional(is)." : "Tudo pronto para gerar.";
     $("pendencias").classList.toggle("pronto",!pending.length&&!opcionais.length&&!busy());
     $("btn-gerar").disabled=!!pending.length||busy();
+    window.ContractoPaginacao.rodape({paginado:!$("paginacao-form").hidden, atual:paginaAtual, paginas, falta:pending.length>0, ocupado:busy(), ...obrigatorios});
     $("btn-pasta").disabled=!online()||busy();
     $("btn-adicionar").disabled=busy()||!composed||draft.people.length>=maximum;
     $("limite-participantes").textContent=draft.people.length+" de "+maximum+" participante(s)";
@@ -802,6 +812,8 @@
       });
     }
     $("btn-gerar").addEventListener("click", conferir);
+    $("btn-pagina-anterior").addEventListener("click", () => mudarPagina(-1));
+    $("btn-pagina-proxima").addEventListener("click", () => mudarPagina(1));
     const todos=$("btn-selecionar-todos");
     if(todos)todos.addEventListener("click",()=>{
       if(busy()||!catalog.length||mode!=="simples")return;

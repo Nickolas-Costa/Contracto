@@ -91,7 +91,9 @@
     // O atalho da Conferência alcança campos de qualquer página (antes ficava na página atual).
     {const ind=()=>document.querySelector('.paginacao-indicador')?.textContent||'';
      assert(!$('paginacao-form').hidden,'pagination visible with two profiles');
-     $('paginacao-form').querySelector('button:last-child').click();const ultima=ind();
+     assert(!$('btn-pagina-proxima').hidden&&$('btn-pagina-proxima').textContent.startsWith('Próxima: ')&&$('btn-gerar').classList.contains('btn-secondary'),'next page is the footer primary while pages remain');
+     $('btn-pagina-proxima').click();const ultima=ind();
+     assert(!$('btn-pagina-anterior').hidden&&document.activeElement?.closest('#participantes,#campos-globais'),'next page focuses a field of the new page');
      window.ContractoEtapa1.irParaCampo(0,'valor');
      assert(ind()!==ultima&&ind().startsWith('Página 1'),'jump reaches a field on another page');}
     assert(document.querySelectorAll('#paginacao-form [role=tab]').length>=2&&document.querySelector('#paginacao-form [role=tab][aria-selected=true]'),'pagination is a free tab list');

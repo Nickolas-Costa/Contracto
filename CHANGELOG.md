@@ -3,6 +3,22 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.11.0] - 2026-12-07
+
+### Novo
+- Modo Simples: formulários escolhidos num popup; o cartão mostra só os escolhidos, com "Remover" em cada um (ADR 0039).
+- Configurações em abas (Aparência, Documentos, Leitura, Sistema) com o Salvar sempre à vista; Perfis em lista compacta com menu ⋯ e selo "Ativo" (ADR 0039).
+- Páginas compactas: seções pequenas seguidas dividem a mesma página, até 10 campos (ADR 0040).
+- Rodapé da Etapa 1 com Anterior e "Próxima: <página>" como botão principal até a última página; barra de obrigatórios preenchidos (ADR 0040).
+- Estado civil e telefone pedidos uma vez só quando DAMP/ITBI entram com outros modelos; vale a forma mais detalhada (ADR 0040).
+
+### Removido
+- Link "Pular para o conteúdo" e os rótulos pequenos acima dos títulos.
+
+### Corrigido
+- Tela Perfis podia desenhar uma carga antiga por cima de uma nova.
+- `tests/smoke_webview_ui.py` instável: a janela oculta tinha os timers estrangulados.
+
 ## [5.10.0] - 2026-12-06
 
 ### Novo
