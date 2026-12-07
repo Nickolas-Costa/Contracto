@@ -2,7 +2,8 @@
 
 > Resumo: o Contracto roda **inteiro na sua máquina**, não envia nenhum dado seu
 > para a internet e não tem telemetria. A única conexão é a consulta de
-> atualização, e só quando você clica no botão.
+> atualização: ao clicar em "Verificar atualizações" e alguns segundos depois de
+> abrir o aplicativo (desligável em Configurações).
 
 ## 1. Arquitetura local
 
@@ -11,9 +12,10 @@
 - Preferências em **`%APPDATA%/Contracto/`** (`contracto_config.json`,
   perfis, `logs/app.log`) — sobrevivem a atualizações.
 - Zero telemetria e zero analytics.
-- **Única chamada externa:** o botão "Verificar atualizações" (Configurações) lê a lista de
-  versões no GitHub e, se você confirmar, baixa o instalador de lá. Nada é consultado ao abrir
-  o aplicativo. Nenhum dado seu é enviado; o GitHub vê apenas o seu endereço IP, como em
+- **Única chamada externa:** o botão "Verificar atualizações" (Configurações) e, alguns segundos
+  depois de abrir o aplicativo, uma verificação automática (desligue em Configurações, "Verificar
+  atualizações ao abrir") leem a lista de versões no GitHub. O instalador só é baixado se você
+  confirmar. Nenhum dado seu é enviado; o GitHub vê apenas o seu endereço IP, como em
   qualquer download. O instalador só roda se a assinatura dele conferir com a chave do app.
 
 ## 2. O que fica gravado

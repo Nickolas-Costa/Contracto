@@ -1,6 +1,20 @@
 const fs=require('node:fs'), vm=require('node:vm'), path=require('node:path'), assert=require('node:assert/strict');
 const source=name=>fs.readFileSync(path.join(__dirname,'../frontend/js',name),'utf8');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+async function atualizacaoAoAbrir(){
+ for(const [ativo,esperado] of [[true,1],[false,0]]){
+  let ofertas=0,agendados=[];
+  const el={dataset:{},setAttribute(){},addEventListener(){}};
+  const window={ContractoAPI:{disponivel:()=>true,aoPronto(){},request:async(m,p)=>({status:200,data:p.endsWith('/settings')?{verificar_atualizacoes:ativo}:{}})},
+   ContractoUI:{aplicarTemaInicial(){},toast(){},atualizacaoAoAbrir:async()=>{ofertas++}},ContractoEtapa1:{ligar(){},atualizar(){}},ContractoEtapa2:{ligar(){},atualizar(){}}};
+  vm.runInNewContext(source('app.js'),{window,document:{readyState:'complete',getElementById:()=>el},setTimeout:(fn,ms)=>{agendados.push([fn,ms]);return 0},clearTimeout(){}});
+  await flush();await window.ContractoApp.verificar();await window.ContractoApp.verificar();
+  const auto=agendados.filter(([,ms])=>ms>=5000);
+  assert.equal(auto.length,1,'agenda uma única vez por sessão');
+  await auto[0][0]();assert.equal(ofertas,esperado);
+ }
+ console.log('PASS verificação de atualização ao abrir: atrasada, uma vez, respeita a configuração');
+}
 async function bootstrap(){
  const elements=new Map();
  const make=()=>({dataset:{},children:[],addEventListener(k,fn){this[k]=fn},append(n){this.children.push(n)},set textContent(v){this.text=v;this.children=[]}});
@@ -230,4 +244,4 @@ async function conversaoConclui(){
  assert.deepEqual(progresso,{abertos:1,fechados:1},'modal de progresso aberto e fechado ao concluir');
  console.log('PASS conversão conclui e libera a tela');
 }
-(async()=>{fields();await bootstrap();modal();await extrasLifecycle();await conversaoConclui();})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{fields();await atualizacaoAoAbrir();await bootstrap();modal();await extrasLifecycle();await conversaoConclui();})().catch(error=>{console.error(error);process.exitCode=1});

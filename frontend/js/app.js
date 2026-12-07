@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   let ligado = false, conectando = null, timer = null, retryTimer = null, pronto = false;
-  let tentativas = 0, erroDeConexaoExibido = false;
+  let tentativas = 0, erroDeConexaoExibido = false, atualizacaoAgendada = false;
   function conexao(ok, mensagem) {
     pronto = ok;
     if (ok) document.getElementById("splash")?.setAttribute("hidden", "");
@@ -38,6 +38,17 @@
     }
     agendarReconexao();
   }
+  // Uma vez por sessão, com atraso para não pesar na abertura; falhas ficam em silêncio.
+  function agendarVerificacaoAtualizacao() {
+    if (atualizacaoAgendada) return;
+    atualizacaoAgendada = true;
+    setTimeout(async () => {
+      try {
+        const s = await window.ContractoAPI.request("GET", "/api/v1/settings");
+        if (s.status === 200 && s.data && s.data.verificar_atualizacoes !== false) await window.ContractoUI.atualizacaoAoAbrir();
+      } catch (_) { /* offline ou sem suporte: sem aviso */ }
+    }, 8000);
+  }
   async function finalizarArranque() {
     if (conectando) return conectando;
     clearTimeout(timer);
@@ -52,6 +63,7 @@
         // A conexão foi confirmada. A partir daqui, falhas da interface não
         // podem reiniciar a ponte HTTP nem se passar por erro de backend.
         conexao(true, "Pronto.");
+        agendarVerificacaoAtualizacao();
         tentativas = 0;
         erroDeConexaoExibido = false;
         clearTimeout(retryTimer);

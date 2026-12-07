@@ -70,7 +70,7 @@ Projetado para emissão rápida e direta de formulários individuais com **1 cli
 
 O **Contracto** foi arquitetado com foco absoluto na **segurança dos dados e no sigilo profissional**:
 
-- **Zero Nuvem (100% Offline e Local)**: Todo o processamento de dados, preenchimento de formulários e conversão de documentos ocorrem exclusivamente dentro da memória e do disco da sua própria máquina. **Nenhum dado pessoal ou financeiro é enviado para servidores externos, APIs ou serviços em nuvem.** A única conexão é a consulta de atualização, feita só quando você clica em "Verificar atualizações".
+- **Zero Nuvem (100% Offline e Local)**: Todo o processamento de dados, preenchimento de formulários e conversão de documentos ocorrem exclusivamente dentro da memória e do disco da sua própria máquina. **Nenhum dado pessoal ou financeiro é enviado para servidores externos, APIs ou serviços em nuvem.** A única conexão é a consulta de atualização, feita ao clicar em "Verificar atualizações" e alguns segundos depois de abrir o aplicativo (pode ser desligada em Configurações).
 - **Conformidade Natural com a LGPD**: Como nenhuma informação de clientes (Nome, CPF, CNPJ, dados bancários, endereços ou rendas) trafega pela internet, seu escritório mantém total controle e conformidade com a Lei Geral de Proteção de Dados.
 - **Isolamento e Proteção de Processos**: A conversão de PDFs opera com interpretadores isolados em sandbox nativa de segurança (`-dSAFER`), prevenindo qualquer execução indevida de arquivos adulterados.
 - **Leitura de documentos 100% local**: os PDFs do cliente são lidos no seu computador (texto do PDF, sem serviço externo nem IA em nuvem); os valores lidos não vão para log e só entram no formulário depois da sua conferência.

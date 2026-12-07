@@ -21,7 +21,7 @@ métodos de `pywebview.api` com os mesmos argumentos na ordem abaixo.
 | `open_result` | `job_id` | `{ok, code}` | Só resultado concluído, por ID; abre a pasta |
 | `open_file` | `file_id` | `{ok, code}` | Só PDF de seleção válida; leitor padrão |
 | `get_file` | `file_id` | `{ok, base64}` \| `{ok:false, code}` | ≤ 20 MiB; só seleção `file` |
-| `check_update` | — | `{ok, available, version, notes, portable}` \| `{ok:false, code}` | única chamada de rede; só a pedido do usuário; sob pywebview: `unsupported` |
+| `check_update` | — | `{ok, available, version, notes, portable}` \| `{ok:false, code}` | única chamada de rede; a pedido do usuário e, se não desligada em Configurações, uma vez ~8 s após abrir; sob pywebview: `unsupported` |
 | `install_update` | — | `{ok, code}` | recusa com `job_active`; na cópia portátil só abre a página de versões; em caso de sucesso o app fecha |
 
 A página **nunca** recebe caminho, token nem porta. `selection_id`/`file_id` são

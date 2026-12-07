@@ -3,6 +3,19 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## Não lançado
+
+### Novo
+- Verificação automática de atualização alguns segundos após abrir, com "Atualizar agora" e "Adiar"; desligável em Configurações ("Verificar atualizações ao abrir"). Docs de privacidade atualizados.
+- Abertura: tela de abertura com logo, nome e barra de progresso sobre o fundo do app; tema aplicado já no primeiro desenho; o servidor local importa os motores de PDF só quando precisa.
+- Fundo do app escolhível em Configurações: Ondas, Brilho suave ou Liso.
+
+### Corrigido
+- Leitura de documentos com OCR não é mais marcada como falha após 10 s (a leitura espera até 5 min).
+- A sessão não para mais após 200 operações: trabalhos concluídos antigos são descartados.
+- A checagem de PDF/A não aceita mais um PDF comum só porque o texto "PDF/A" aparece nele.
+- Modelo que estava ausente (pendrive, rede) volta a ser encontrado sem reiniciar o app.
+
 ## [5.9.5] - 2026-12-04
 
 ### Novos modelos (modo Simples)
