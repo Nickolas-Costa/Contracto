@@ -1,6 +1,8 @@
 # ADR 0033 — Tempo de abertura: janela imediata, esqueleto e carga tardia (plano para a 6.0)
 
-- **Estado:** proposta. Nada implementado na 5.9.5; é o plano da 6.0.
+- **Estado:** proposta (6.0). Na 5.10.0: passo 4 feito em `api/jobs.py` (geração, leitura e Etapa 2 sob demanda;
+  `import server` ~0,65 s → ~0,44 s) e splash com logo e barra no lugar do esqueleto do passo 3 (ADR 0036).
+  Pendentes: medir nos PCs lentos (1), janela visível na hora (2), cache (5), sidecar menor (6) e `defer` (7).
 - **Data:** 2026-12-04
 
 ## Problema
