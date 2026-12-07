@@ -25,4 +25,4 @@ cartório.
 
 ## 4. Privacidade
 
-Não envia dados à internet. Detalhes em `docs/PRIVACIDADE.md`.
+Não envia dados seus à internet; só consulta a lista de versões no GitHub (desligável em Configurações). Detalhes em `docs/PRIVACIDADE.md`.
