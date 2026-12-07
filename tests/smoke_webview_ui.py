@@ -12,6 +12,9 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "app"))
+# A janela oculta tem os timers estrangulados pelo Chromium: o preview e o wait() do fluxo travavam ao acaso.
+os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-background-timer-throttling "
+                      "--disable-renderer-backgrounding --disable-backgrounding-occluded-windows")
 
 
 def main():

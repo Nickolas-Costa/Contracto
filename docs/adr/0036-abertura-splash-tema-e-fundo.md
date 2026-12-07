@@ -35,4 +35,4 @@ de catálogo **não** trazem ganho perceptível nessa máquina; o ganho real est
   WebView2 e nos temas claro/escuro (`tests/smoke_webview_ui.py --visible`).
 - O verificador de design aponta rótulos acima dos títulos (8 no `index.html`) e bordas grossas de um lado só
   (`layout.css`, 3). São anteriores a esta versão. O worktree `design-system-critique` tem o commit
-  "remove rótulos acima dos títulos" e a barra lateral (ADR 0031), não mesclados: decidir numa rodada de design.
+  "remove rótulos acima dos títulos" e a barra lateral (ADR 0031), não mesclados: decidir numa rodada de design. Os rótulos saíram no ADR 0039; a barra lateral e as bordas seguem pendentes.

@@ -53,3 +53,4 @@ por que e como. Números sequenciais com 4 dígitos, definidos sob demanda.
 | 0036 | Tela de abertura, tema no primeiro desenho e fundo escolhível | aceita (5.10.0); pendências de design |
 | 0037 | Auditoria de dezembro de 2026: corrigido e pendente | aceita; 3 achados menores pendentes |
 | 0038 | Ícone novo (em decisão) e artefatos fora do repositório | proposta; limpeza feita |
+| 0039 | Telas mais curtas: escolha de formulários, Configurações e Perfis | aceita (main, sem versão) |

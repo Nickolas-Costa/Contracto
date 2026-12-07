@@ -17,9 +17,7 @@
 
 ## Pendente (achados menores, sem caso grave conhecido)
 
-- **`tests/smoke_webview_ui.py`** falha em "new catalog reaches the profile manager" (`tests/webview_flow.js`,
-  `ContractoPerfis.carregarTela` com `getProfiles` trocado no teste). Já falhava na 5.9.5. Descobrir se o teste
-  ficou desatualizado com `formularios.js` ou se a tela Perfis não recarrega o catálogo novo.
+- ~~**`tests/smoke_webview_ui.py`** instável~~: resolvido no ADR 0039 (timers da janela oculta estrangulados).
 
 - **Restauração de backup** grava a configuração sem `normalizar_padroes_leitura`/`normalizar_municipios`
   (`app/utils/backup.py`). Um backup editado à mão traria valores fora do formato. Correção: normalizar como
