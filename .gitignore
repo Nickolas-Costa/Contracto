@@ -228,3 +228,6 @@ Protótipo-webview-do-sistema.zip
 node_modules/
 src-tauri/binaries/
 src-tauri/gen/
+
+# Arquivo de pasta do Windows/OneDrive
+desktop.ini
