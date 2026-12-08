@@ -133,7 +133,7 @@
         const b = document.createElement("button");
         b.type = "button"; b.className = "btn btn-secondary btn-sm";
         b.textContent = rot;
-        if (rot === "Excluir") b.classList.add("btn-danger");
+        if (rot === "Excluir") { b.classList.add("btn-danger"); menuBox.append(Object.assign(document.createElement("hr"), {className: "menu-divisoria"})); }
         b.addEventListener("click", () => { menu.open = false; fn(); });
         menuBox.append(b);
       });
@@ -359,7 +359,7 @@
     const wrap = document.createElement("div");
     const dica = document.createElement("p");
     dica.className = "hint";
-    dica.textContent = `Edite a identificação abaixo ou o JSON completo do perfil "${p.nome || p.name}":`;
+    dica.textContent = `O que o perfil "${p.nome || p.name}" pede e gera. Ajuste nome, formato e participantes aqui.`;
     // Fase 3: cabeçalho estruturado (identificação/modo/formato/participantes)
     // para não exigir JSON em ajustes simples; mesclado ao salvar.
     const grade = document.createElement("div");
@@ -383,9 +383,30 @@
     grade.querySelector("#edit-modo").value = modoAtual;
     grade.querySelector("#edit-formato").value = formatoAtual;
     grade.querySelector("#edit-max").value = p.max_participantes || p.max_participants || 4;
-    const campo = document.createElement("div");
-    campo.className = "field";
-    campo.style.marginTop = "10px";
+    // Resumo legível no lugar do JSON (ADR 0041); o JSON fica recolhido em "Avançado".
+    const campos = (p.fields || p.campos_entrada || []).filter(c => !["data_assinatura", "local_assinatura"].includes(c.id));
+    const secoes = {};
+    campos.forEach(c => { const s = (c.aba || "Geral").trim() || "Geral"; secoes[s] = (secoes[s] || 0) + 1; });
+    const docs = (p.formularios || []).length;
+    const resumo = document.createElement("div");
+    resumo.className = "perfil-resumo";
+    [[campos.length, "campos a preencher"], [Object.keys(secoes).length, "seções"], [docs, docs === 1 ? "documento gerado" : "documentos gerados"]].forEach(([n, rot]) => {
+      const b = document.createElement("div"); b.className = "perfil-resumo-num";
+      const strong = document.createElement("strong"); strong.textContent = n;
+      const span = document.createElement("span"); span.textContent = rot;
+      b.append(strong, span); resumo.append(b);
+    });
+    const lista = document.createElement("ul");
+    lista.className = "perfil-resumo-secoes";
+    Object.entries(secoes).forEach(([s, n]) => { const li = document.createElement("li"); li.textContent = s + " — " + n + (n === 1 ? " campo" : " campos"); lista.append(li); });
+    const campo = document.createElement("details");
+    campo.className = "field perfil-avancado";
+    const sumario = document.createElement("summary");
+    sumario.textContent = "Avançado: editar a definição (JSON)";
+    const aviso = document.createElement("p");
+    aviso.className = "hint";
+    aviso.textContent = "Para quem monta modelos: campos, regras e onde cada dado entra no documento. Um erro aqui pode impedir a geração; exporte uma cópia antes (menu ⋯ › Exportar).";
+    campo.append(sumario, aviso);
     const area = document.createElement("textarea");
     area.id = "edit-json-area";
     area.rows = 12;
@@ -394,7 +415,7 @@
     area.value = jsonStr;
     area.setAttribute("aria-label", "JSON completo do perfil");
     campo.append(area);
-    wrap.append(dica, grade, campo);
+    wrap.append(dica, grade, resumo, lista, campo);
     window.ContractoUI.abrirModal("Editar perfil", wrap, [
       { texto: "Cancelar", primario: false },
       {

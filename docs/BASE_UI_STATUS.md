@@ -3,6 +3,9 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Atualização v5.12.0:** paletas 60/30/10, banner de formulários, seletor e menus sem bordas, abas com ícones,
+> resumo na edição de perfil (ADR 0041).
+>
 > **Atualização v5.11.0:** escolha de formulários em popup, Configurações em abas, Perfis compactos, páginas
 > compactas com navegação no rodapé, estado civil e telefone unificados (ADRs 0039–0040).
 >

@@ -8,6 +8,7 @@
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/layout.css">
+<script src="js/paletas.js"></script>
 <script src="js/tema-inicial.js"></script>
 </head>
 <body>
@@ -15,6 +16,13 @@
 <div class="bg-waves-container" aria-hidden="true"><div class="bg-glow-orb bg-glow-top"></div><div class="bg-glow-orb bg-glow-bottom"></div><svg class="bg-waves-svg" id="bg-waves-svg" preserveAspectRatio="none" viewBox="0 0 1440 400"></svg></div>
 <div class="splash" id="splash"><img class="splash-logo" src="assets/logo.png" alt="" width="120" height="120"><p class="splash-nome">Contracto</p><p id="splash-texto" role="status" aria-live="polite">Abrindo…</p><div class="splash-barra" aria-hidden="true"></div></div>
 <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-3 3-5a9 9 0 0 0-9-7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+<symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-generate" viewBox="0 0 24 24"><path d="M14 3H7v18h11V7zM14 3v4h4M12 10l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v9M8 12l4 4 4-4"/></symbol>
+<symbol id="i-forms" viewBox="0 0 24 24"><path d="M8 3h9a2 2 0 0 1 2 2v12M5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5zM8 12h5M8 16h5"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
 <symbol id="i-profiles" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
@@ -44,7 +52,7 @@
       <button data-tela="perfis" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-profiles"/></svg>Perfis</button>
     </nav>
     <div class="modos toolbar-mode" role="group" aria-label="Modo de geração">
-      <button id="modo-simples" type="button" data-tooltip="Gere vários formulários de uma vez em lote.">Simples</button><button id="modo-contrato" type="button" aria-current="page" data-tooltip="Gere um contrato e organize o processo completo.">Contrato</button><button id="modo-conversao" type="button" data-tooltip="Converta arquivos avulsos para PDF ou PDF/A-2b.">Conversão</button>
+      <button id="modo-simples" type="button" data-tooltip="Gere vários formulários de uma vez em lote."><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-forms"/></svg>Simples</button><button id="modo-contrato" type="button" aria-current="page" data-tooltip="Gere um contrato e organize o processo completo."><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-doc"/></svg>Contrato</button><button id="modo-conversao" type="button" data-tooltip="Converta arquivos avulsos para PDF ou PDF/A-2b."><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-convert"/></svg>Conversão</button>
     </div>
     <div class="toolbar-actions">
       <span id="badge-participantes" class="participant-badge" role="status">1 participante</span>
@@ -80,10 +88,15 @@
           <div><h2 id="titulo-selecao-secao">Seleção de modelo</h2><p class="hint" id="modo-explicacao">No modo <strong>Contrato</strong> escolha apenas 1 contrato.</p></div>
         </div>
         <div id="seletor-modelos" class="modos-seletor" role="group" aria-label="Modelos disponíveis" aria-busy="true"></div>
-        <div id="forms-resumo" hidden>
+        <div id="forms-resumo" class="forms-banner" hidden>
+          <span class="forms-banner-icone" aria-hidden="true"><svg class="ico" width="26" height="26" aria-hidden="true"><use href="#i-forms"/></svg><b id="forms-contagem"></b></span>
+          <div class="forms-banner-texto">
+            <h3 id="forms-titulo">Quais formulários este atendimento precisa?</h3>
+            <p class="hint" id="forms-vazio">Escolha um ou vários; os campos em comum aparecem uma vez só.</p>
+            <p class="hint" id="forms-resumo-texto" hidden>Os campos em comum aparecem uma vez só.</p>
+          </div>
+          <button class="btn btn-primary" id="btn-escolher-formularios" type="button">Escolher formulários</button>
           <ul id="forms-chips" class="forms-chips" aria-label="Formulários escolhidos"></ul>
-          <p class="hint" id="forms-vazio">Nenhum formulário escolhido.</p>
-          <button class="btn btn-secondary" id="btn-escolher-formularios" type="button">Escolher formulários</button>
         </div>
         <div id="forms-origem">
         <div id="lista-formularios" aria-label="Formulários disponíveis" aria-busy="true">
@@ -96,7 +109,7 @@
       <div id="paginacao-form" class="paginacao-form" hidden></div>
       <div id="participantes"></div>
       <div class="acoes-participantes">
-        <button class="btn btn-secondary" id="btn-adicionar" type="button" disabled><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Adicionar participante</button>
+        <button class="btn btn-secondary" id="btn-adicionar" type="button" disabled><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-user-plus"/></svg>Adicionar participante</button>
         <span id="limite-participantes"></span>
       </div>
       <div id="campos-globais"></div>
@@ -104,7 +117,7 @@
         <div class="card-header"><div><h2>Assinatura e destino</h2><p class="hint">Estes dados valem para todos os participantes.</p></div></div>
         <div class="field-grid">
         <div class="field">
-          <label for="data-assinatura">Data da assinatura *</label>
+          <label for="data-assinatura"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="#i-calendar"/></svg>Data da assinatura *</label>
           <div class="date-picker-wrapper">
             <input id="data-assinatura" inputmode="numeric" placeholder="DD/MM/AAAA" autocomplete="off" aria-describedby="data-assinatura-erro">
             <button type="button" class="btn-calendar" id="btn-calendario-data" aria-label="Abrir calendário" title="Abrir calendário"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></button>
@@ -112,7 +125,7 @@
           <div id="data-assinatura-erro" class="erro" hidden></div>
         </div>
         <div class="field">
-          <label for="local-assinatura">Local da assinatura *</label>
+          <label for="local-assinatura"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="#i-pin"/></svg>Local da assinatura *</label>
           <input id="local-assinatura" autocomplete="off" placeholder="Cidade / UF" aria-describedby="local-assinatura-erro">
           <div id="local-assinatura-erro" class="erro" hidden></div>
         </div>
@@ -132,7 +145,7 @@
         </div></div>
         <div class="action-botoes">
         <button class="btn btn-secondary" id="btn-limpar-campos" type="button">Limpar campos</button>
-        <button class="btn btn-primary" id="btn-gerar" type="button" disabled>Gerar documentos<svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-advance"/></svg></button>
+        <button class="btn btn-primary" id="btn-gerar" type="button" disabled><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-generate"/></svg>Gerar documentos</button>
         <button class="btn btn-secondary" id="btn-pagina-anterior" type="button" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-back"/></svg>Anterior</button>
         <button class="btn btn-primary" id="btn-pagina-proxima" type="button" hidden><span class="pag-proxima-texto">Próxima</span><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-advance"/></svg></button>
         </div>
@@ -286,10 +299,10 @@
       <div class="page-heading"><div><h1>Configurações</h1><p class="hint">Ajuste a aparência e padrões para trabalhar com conforto.</p></div></div>
       <div class="card compact-page">
         <div class="guia-abas cfg-abas" id="cfg-abas" role="tablist" aria-label="Seções das configurações">
-          <button type="button" role="tab" id="cfg-aba-aparencia" aria-controls="cfg-painel-aparencia" aria-selected="true" tabindex="0">Aparência</button>
-          <button type="button" role="tab" id="cfg-aba-documentos" aria-controls="cfg-painel-documentos" aria-selected="false" tabindex="-1">Documentos</button>
-          <button type="button" role="tab" id="cfg-aba-leitura" aria-controls="cfg-painel-leitura" aria-selected="false" tabindex="-1">Leitura</button>
-          <button type="button" role="tab" id="cfg-aba-sistema" aria-controls="cfg-painel-sistema" aria-selected="false" tabindex="-1">Sistema</button>
+          <button type="button" role="tab" id="cfg-aba-aparencia" aria-controls="cfg-painel-aparencia" aria-selected="true" tabindex="0"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-palette"/></svg>Aparência</button>
+          <button type="button" role="tab" id="cfg-aba-documentos" aria-controls="cfg-painel-documentos" aria-selected="false" tabindex="-1"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-doc"/></svg>Documentos</button>
+          <button type="button" role="tab" id="cfg-aba-leitura" aria-controls="cfg-painel-leitura" aria-selected="false" tabindex="-1"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-eye"/></svg>Leitura</button>
+          <button type="button" role="tab" id="cfg-aba-sistema" aria-controls="cfg-painel-sistema" aria-selected="false" tabindex="-1"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-settings"/></svg>Sistema</button>
         </div>
         <div id="cfg-painel-aparencia" role="tabpanel" aria-labelledby="cfg-aba-aparencia">
         <div class="field-grid">
@@ -302,13 +315,18 @@
             <select id="cfg-fundo"><option value="ondas">Ondas</option><option value="brilho">Brilho suave</option><option value="liso">Liso</option></select>
           </div>
           <div class="field field-wide">
+            <span class="label" id="cfg-paletas-rotulo">Paleta de cores</span>
+            <p class="field-note">Fundo, cor da marca e uma cor de destaque reservada para a próxima ação (botão principal, progresso, item escolhido). Cada paleta serve aos temas claro e escuro.</p>
+            <div id="cfg-paletas" class="paletas" role="radiogroup" aria-labelledby="cfg-paletas-rotulo"></div>
+            <div id="cfg-cor-livre">
             <label for="cfg-cor">Cor de destaque</label>
             <div id="cfg-cores" class="color-swatches" role="group" aria-label="Cores predefinidas"></div>
             <div class="color-picker-wrapper">
               <input type="color" id="cfg-cor" value="#1E6FB3">
               <input type="text" id="cfg-cor-texto" value="#1E6FB3" placeholder="#1E6FB3" pattern="#[0-9A-Fa-f]{6}">
             </div>
-            <p class="field-note">Define a cor dos botões primários, seleções e ondas de fundo.</p>
+            <p class="field-note">Na paleta Personalizada, define a cor dos botões primários, seleções e ondas de fundo.</p>
+            </div>
           </div>
           <div class="field">
             <label for="cfg-tamanho">Largura dos quadros</label>

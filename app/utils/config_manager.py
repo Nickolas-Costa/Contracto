@@ -18,7 +18,8 @@ _CONFIG_FILE_NAME = "contracto_config.json"
 
 _DEFAULTS = {
     "aparencia": "light",           # "system", "light", "dark"
-    "cor_destaque": "#1E6FB3",      # Azul Institucional
+    "cor_destaque": "#1E6FB3",      # Azul Institucional (usada quando "paleta" está vazia: Personalizada)
+    "paleta": "",                   # id em frontend/js/paletas.js; "" = Personalizada
     "fundo": "ondas",               # "ondas", "brilho", "liso"
     "formato_saida": "PDF/A-2b",    # "PDF/A-2b" ou "PDF"
     "perfil_ativo": "MCMV",

@@ -113,6 +113,12 @@
     sum.setAttribute("aria-label", "Opções do modelo " + nome);
     const box = document.createElement("div");
     box.className = "profile-menu-box";
+    // Dentro do popup a lista rola e cortaria o menu: sem espaço abaixo, ele abre para cima.
+    det.addEventListener("toggle", () => {
+      box.classList.remove("acima");
+      const area = det.closest("#modal-corpo");
+      if (det.open && area && box.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) box.classList.add("acima");
+    });
     const trocar = async (escolha, aviso) => {
       const r = await api().setTemplate(p.profile_id, escolha);
       if (r.status !== 200) { ui().toast(r.data?.message || "Não foi possível trocar o modelo.", "error"); return; }
@@ -122,14 +128,18 @@
     const opcao = (texto, fn, atual) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn btn-secondary btn-sm";
-      b.textContent = (atual ? "✓ " : "") + texto;
+      b.textContent = texto;
       if (atual) b.setAttribute("aria-current", "true");
       b.addEventListener("click", () => { det.open = false; fn(); });
       box.append(b);
     };
-    if (versoes.length > 1)
-      versoes.forEach(v => opcao("Usar " + v.label, () => trocar({version: v.id}, nome + ": " + v.label + "."), !t.file && v.id === t.version));
-    opcao("Escolher arquivo…", async () => {
+    if (versoes.length > 1) {
+      const titulo = document.createElement("span"); titulo.className = "menu-titulo"; titulo.textContent = "Versão do modelo";
+      box.append(titulo);
+      versoes.forEach(v => opcao(v.label, () => trocar({version: v.id}, nome + ": " + v.label + "."), !t.file && v.id === t.version));
+      box.append(Object.assign(document.createElement("hr"), {className: "menu-divisoria"}));
+    }
+    opcao("Usar arquivo próprio…", async () => {
       const s = await api().selectTemplate();
       if (!s || s.cancelled) return;
       if (!s.selection_id) { ui().toast("Não foi possível usar este arquivo.", "error"); return; }
@@ -160,7 +170,12 @@
       li.append(rotulo, x);
       return li;
     }));
-    document.getElementById("forms-vazio").hidden = !!ul.children.length;
+    const n = ul.children.length, $ = id => document.getElementById(id);
+    $("forms-vazio").hidden = !!n; $("forms-resumo-texto").hidden = !n;
+    $("forms-contagem").textContent = n || "";
+    $("forms-titulo").textContent = n ? n + (n > 1 ? " formulários escolhidos" : " formulário escolhido") : "Quais formulários este atendimento precisa?";
+    // Sem escolha, escolher é a próxima ação (impacto); depois vira secundário e a ação passa a ser preencher.
+    $("btn-escolher-formularios").classList.toggle("btn-primary", !n); $("btn-escolher-formularios").classList.toggle("btn-secondary", !!n);
   }
 
   // Abre a lista completa (a mesma #forms-origem da página) no modal e a devolve ao card ao fechar.

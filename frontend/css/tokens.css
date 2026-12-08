@@ -4,6 +4,8 @@
   --c-primary:#1455A0; --c-primary-hover:#104582; --c-on-primary:#FFFFFF; --c-primary-light:#E9F1FC;
   --c-bg:#F4F6F9; --c-surface:#FFFFFF; --c-surface-variant:#EEF2F7; --c-border:#D8E0EC; --c-control-border:#6E8099;
   --c-text:#142236; --c-text-secondary:#506179; --c-success:#1E6D41; --c-warning-badge:#8C4C0A; --c-error:#B42332; --c-info:#1455A0; --c-focus:#1455A0;
+  /* Texto na cor da marca e cor de impacto (10%); o ui.js/paletas.js recalculam conforme a cor ou paleta. */
+  --c-primary-text:var(--c-primary); --c-impacto:var(--c-primary); --c-on-impacto:var(--c-on-primary); --c-impacto-marca:var(--c-primary);
   --c-glass-bg: rgba(255, 255, 255, 0.88);
   --c-glass-border: rgba(216, 224, 236, 0.65);
   --shadow-sm:0 1px 3px rgba(20,34,54,0.05), 0 2px 6px rgba(20,34,54,0.03);

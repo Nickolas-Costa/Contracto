@@ -310,17 +310,26 @@
   }
   document.addEventListener("DOMContentLoaded", () => { setTimeout(boasVindasSePreciso, 800); });
 
-  let corAtual = "#1E6FB3";
+  let corAtual = "#1E6FB3", paletaAtual = "";
 
   function aplicarTema(nome) {
     document.documentElement.dataset.theme = nome === "dark" ? "dark" : "light";
     // As variáveis derivadas (--c-primary-light/-hover) dependem do tema;
     // recomputa quando o tema muda (manual ou pelo sistema).
-    aplicarCor(corAtual);
+    aplicarPaleta(paletaAtual);
+  }
+
+  // Paleta (ADR 0041) vence a cor livre; "" volta para a cor de destaque ("Personalizada").
+  function aplicarPaleta(id) {
+    paletaAtual = id || "";
+    const escuro = document.documentElement.dataset.theme === "dark";
+    if (!window.ContractoPaletas?.aplicar(paletaAtual, escuro)) { paletaAtual = ""; aplicarCor(corAtual); }
+    try { localStorage.setItem("contracto-paleta", paletaAtual); } catch (_) {}
   }
 
   function aplicarCor(cor) {
     corAtual = cor;
+    if (paletaAtual) return;
     document.documentElement.style.setProperty("--c-primary", cor);
     const r = parseInt(cor.slice(1, 3), 16), g = parseInt(cor.slice(3, 5), 16), b = parseInt(cor.slice(5, 7), 16);
     const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
@@ -333,6 +342,11 @@
     document.documentElement.style.setProperty("--c-on-primary", onPrimary);
     document.documentElement.style.setProperty("--c-primary-light", light);
     document.documentElement.style.setProperty("--c-primary-hover", hover);
+    // Cor como texto (selos, links, nomes): no escuro, destaques escuros sumiam no fundo.
+    const P = window.ContractoPaletas, escuro = document.documentElement.dataset.theme === "dark";
+    const texto = P ? P.legivel(cor, escuro ? "#182537" : "#FFFFFF", 4.5) : cor;
+    [["--c-primary-text", texto], ["--c-impacto", cor], ["--c-on-impacto", onPrimary], ["--c-impacto-marca", texto]]
+      .forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
     document.body.style.backgroundImage = "none";
   }
 
@@ -386,8 +400,9 @@
       const cor = localStorage.getItem("contracto-cor");
       if (cor && /^#[0-9A-Fa-f]{6}$/.test(cor)) corSalva = cor;
     } catch (e) { /* sem armazenamento: segue o claro */ }
+    corAtual = corSalva || "#1E6FB3";
+    try { paletaAtual = localStorage.getItem("contracto-paleta") || ""; } catch (_) {}
     aplicarTema(resolverTema(pref));
-    aplicarCor(corSalva || "#1E6FB3");
     try { aplicarFundo(localStorage.getItem("contracto-fundo")); } catch (_) { aplicarFundo(); }
     if (window.matchMedia) {
       try {
@@ -434,6 +449,44 @@
     document.querySelectorAll("#cfg-cores .color-swatch").forEach(b => {
       b.setAttribute("aria-pressed", b.dataset.cor === cor ? "true" : "false");
     });
+  }
+
+  // Paletas (rascunho até Salvar): "" = Personalizada, que mostra a cor livre.
+  function marcarPaleta(id) {
+    const host = document.getElementById("cfg-paletas");
+    if (!host) return;
+    host.dataset.valor = id || "";
+    host.querySelectorAll(".paleta").forEach(b => b.setAttribute("aria-checked", String(b.dataset.paleta === host.dataset.valor)));
+    const livre = document.getElementById("cfg-cor-livre");
+    if (livre) livre.hidden = !!host.dataset.valor;
+  }
+
+  function renderizarPaletas() {
+    const host = document.getElementById("cfg-paletas");
+    if (!host || host.dataset.ligado || !window.ContractoPaletas) return;
+    host.dataset.ligado = "1";
+    const cor = () => document.getElementById("cfg-cor-texto")?.value || corAtual;
+    [{id: "", nome: "Personalizada"}, ...window.ContractoPaletas.lista].forEach(p => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "paleta"; b.dataset.paleta = p.id; b.setAttribute("role", "radio");
+      const faixa = document.createElement("span"); faixa.className = "paleta-faixa"; faixa.setAttribute("aria-hidden", "true");
+      (p.id ? [p.clara, p.escura, p.impacto] : ["#EEF2F7", "#142236", cor()]).forEach(c => {
+        const s = document.createElement("i"); s.style.background = c; faixa.append(s);
+      });
+      const nome = document.createElement("span"); nome.textContent = p.nome;
+      b.append(faixa, nome);
+      b.addEventListener("click", () => marcarPaleta(p.id));
+      host.append(b);
+    });
+    host.addEventListener("keydown", e => {
+      if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+      const itens = [...host.querySelectorAll(".paleta")], i = itens.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const alvo = itens[(i + (["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1) + itens.length) % itens.length];
+      alvo.focus(); alvo.click();
+    });
+    marcarPaleta(paletaAtual);
   }
 
   function renderizarSwatches() {
@@ -484,8 +537,8 @@
         localStorage.setItem("contracto-tema", pref);
         localStorage.setItem("contracto-cor", cor);
       } catch (_) {}
+      corAtual = cor; paletaAtual = typeof backend.paleta === "string" ? backend.paleta : "";
       aplicarTema(resolverTema(pref));
-      aplicarCor(cor);
       aplicarLargura(backend.tamanho_quadros);
       aplicarFundo(backend.fundo);
       desenharFundoSenoidal();
@@ -508,6 +561,7 @@
     const texto = document.getElementById("cfg-cor-texto");
     if (texto) texto.value = salvos.cor;
     marcarSwatch(salvos.cor);
+    marcarPaleta(paletaAtual);
     cfgDefinirFundo(document.documentElement.dataset.fundo);
     if (window.ContractoAPI && window.ContractoAPI.getSettings) {
       try {
@@ -519,6 +573,7 @@
             if (sel) sel.value = pref;
           }
           if (typeof backend.fundo === "string") cfgDefinirFundo(backend.fundo);
+          if (typeof backend.paleta === "string") marcarPaleta(backend.paleta);
           if (/^#[0-9A-Fa-f]{6}$/.test(backend.cor_destaque || "")) {
             if (cor) cor.value = backend.cor_destaque;
             if (texto) texto.value = backend.cor_destaque;
@@ -554,8 +609,9 @@
       localStorage.setItem("contracto-tema", prefFinal);
       localStorage.setItem("contracto-cor", corFinal);
     } catch (e) { /* sem armazenamento */ }
+    const paletaFinal = document.getElementById("cfg-paletas")?.dataset.valor || "";
+    corAtual = corFinal; paletaAtual = paletaFinal;
     aplicarTema(resolverTema(prefFinal));
-    aplicarCor(corFinal);
     aplicarFundo(fundoFinal);
     desenharFundoSenoidal();
     if (cor) cor.value = corFinal;
@@ -565,6 +621,7 @@
         local_padrao: ((local && local.value) || "").trim(),
         aparencia: prefFinal === "sistema" ? "system" : prefFinal, // canônico do backend
         cor_destaque: corFinal,
+        paleta: paletaFinal,
         fundo: fundoFinal
       };
       if (tam && tam.value) payload.tamanho_quadros = tam.value;
@@ -663,8 +720,8 @@
             if (r.status !== 200) { toast("Não foi possível restaurar os padrões.", "error"); return; }
             const pref = (r.data.aparencia === "dark" || r.data.aparencia === "light") ? r.data.aparencia : "sistema";
             try { localStorage.setItem("contracto-tema", pref); localStorage.setItem("contracto-cor", r.data.cor_destaque || "#1E6FB3"); } catch (_) {}
+            corAtual = r.data.cor_destaque || "#1E6FB3"; paletaAtual = r.data.paleta || "";
             aplicarTema(resolverTema(pref));
-            aplicarCor(r.data.cor_destaque || "#1E6FB3");
             aplicarFundo(r.data.fundo);
             desenharFundoSenoidal();
             aplicarLargura(r.data.tamanho_quadros);
@@ -677,6 +734,7 @@
   }
   function ligarConfig() {
     renderizarSwatches();
+    renderizarPaletas();
     const fundoSel = document.getElementById("cfg-fundo");
     if (fundoSel && !fundoSel.dataset.ligado) {
       fundoSel.dataset.ligado = "1";

@@ -243,4 +243,23 @@ async function conversaoConclui(){
  assert.deepEqual(progresso,{abertos:1,fechados:1},'modal de progresso aberto e fechado ao concluir');
  console.log('PASS conversão conclui e libera a tela');
 }
-(async()=>{fields();await atualizacaoAoAbrir();await bootstrap();modal();await extrasLifecycle();await conversaoConclui();})().catch(error=>{console.error(error);process.exitCode=1});
+function paletas(){
+ const window={},estilo={},raiz={dataset:{},style:{setProperty(k,v){estilo[k]=v},removeProperty(k){delete estilo[k]}}};
+ vm.runInNewContext(source('paletas.js'),{window,document:{documentElement:raiz}});
+ const P=window.ContractoPaletas,hex=v=>/^#[0-9A-F]{6}$/i.test(v);
+ assert.ok(P.lista.length>=18,'todas as paletas disponíveis');
+ for(const {id} of P.lista)for(const escuro of [false,true]){
+  const t=P.tokens(id,escuro),onde=id+(escuro?' escuro':' claro');
+  assert.ok(P.contraste(t['--c-text'],t['--c-surface'])>=4.5,'texto legível: '+onde);
+  assert.ok(P.contraste(t['--c-text-secondary'],t['--c-surface'])>=4.5,'texto secundário legível: '+onde);
+  assert.ok(P.contraste(t['--c-on-impacto'],t['--c-impacto'])>=4.5,'texto do botão principal legível: '+onde);
+  assert.ok(P.contraste(t['--c-control-border'],t['--c-surface'])>=3,'borda de campo visível: '+onde);
+  assert.ok(P.contraste(t['--c-impacto-marca'],t['--c-surface'])>=3,'marca de progresso visível: '+onde);
+  assert.ok([t['--c-text'],t['--c-impacto'],t['--c-control-border']].every(hex),'cores em hex: '+onde);
+ }
+ assert.equal(P.aplicar('marinho',true),true);assert.equal(raiz.dataset.paleta,'marinho');assert.equal(estilo['--c-bg'],'#172D4D');
+ assert.equal(P.aplicar('',true),false);assert.equal(raiz.dataset.paleta,undefined);assert.equal(estilo['--c-bg'],undefined,'Personalizada remove as cores da paleta');
+ assert.ok(P.contraste(P.legivel('#00234E','#182537',4.5),'#182537')>=4.5,'cor livre escura vira texto legível no escuro');
+ console.log('PASS paletas: contraste nos dois temas e volta para Personalizada');
+}
+(async()=>{fields();paletas();await atualizacaoAoAbrir();await bootstrap();modal();await extrasLifecycle();await conversaoConclui();})().catch(error=>{console.error(error);process.exitCode=1});

@@ -3,6 +3,20 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.12.0] - 2026-12-07
+
+### Novo
+- Paletas 60/30/10 em Configurações › Aparência (18 opções, temas claro e escuro, contraste ajustado na hora); "Personalizada" mantém a cor livre (ADR 0041).
+- Quadro Formulários do modo Simples em banner, com contagem e etiquetas (ADR 0041).
+- Seletor de formulários e menus ⋯ sem bordas em excesso; o escolhido é que se destaca (ADR 0041).
+- Abas das Configurações maiores, com ícone e sublinhado (ADR 0041).
+- Editar perfil mostra um resumo; o JSON fica em "Avançado" (ADR 0041).
+- Ícones nos modos, no banner, nas abas, em participantes, na assinatura e em "Gerar" (ADR 0041).
+
+### Corrigido
+- Nomes e selos na cor de destaque ilegíveis no tema escuro com cores escuras.
+- Menu ⋯ cortado dentro do popup de formulários.
+
 ## [5.11.0] - 2026-12-07
 
 ### Novo
