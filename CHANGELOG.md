@@ -3,6 +3,17 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.12.1] - 2026-12-07
+
+### Corrigido
+- A aba Documentos perdia o destaque na Conversão e, ao ser clicada, saía dela; agora fica marcada e reabre a Conversão.
+- Ícones de "Gerar" e Simples redesenhados; Contrato ganhou ícone próprio (repetia o de Documentos); ícone da placa do banner proporcional.
+- Grupos de Perfis: seta ao lado do título, no tamanho do texto (ficava pequena e numa linha à parte).
+- Calendário: cabeçalho na cor de superfície (não mais um bloco claro no tema escuro); o dia de hoje usa a cor de destaque.
+
+### Alterado
+- Paletas: seis visíveis e "Mostrar todas as paletas"; "Personalizada" no fim da lista (a escolhida fica sempre visível).
+
 ## [5.12.0] - 2026-12-07
 
 ### Novo

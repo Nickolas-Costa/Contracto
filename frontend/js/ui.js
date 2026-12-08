@@ -206,7 +206,7 @@
       if (el) el.hidden = t !== nome;
     });
     document.querySelectorAll("[data-tela]").forEach((b) => {
-      if (b.dataset.tela === nome || (["conferir", "etapa2"].includes(nome) && b.dataset.tela === "inicio")) b.setAttribute("aria-current", "page");
+      if (b.dataset.tela === nome || (["conferir", "etapa2", "conversao"].includes(nome) && b.dataset.tela === "inicio")) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
     const etapa = etapaAtiva(nome);
@@ -263,7 +263,8 @@
   }
 
   document.querySelectorAll("[data-tela]").forEach((b) => {
-    b.addEventListener("click", () => mostrarTela(b.dataset.tela));
+    // Conversão é um modo de Documentos: voltar à aba reabre o modo que estava ativo.
+    b.addEventListener("click", () => mostrarTela(b.dataset.tela === "inicio" && document.getElementById("modo-conversao")?.getAttribute("aria-current") ? "conversao" : b.dataset.tela));
   });
   document.querySelectorAll("#stepper [data-etapa]").forEach((b) => {
     b.addEventListener("click", () => irEtapa(Number(b.dataset.etapa)));
@@ -461,14 +462,15 @@
     if (livre) livre.hidden = !!host.dataset.valor;
   }
 
+  const PALETAS_VISIVEIS = 6;
   function renderizarPaletas() {
     const host = document.getElementById("cfg-paletas");
     if (!host || host.dataset.ligado || !window.ContractoPaletas) return;
     host.dataset.ligado = "1";
     const cor = () => document.getElementById("cfg-cor-texto")?.value || corAtual;
-    [{id: "", nome: "Personalizada"}, ...window.ContractoPaletas.lista].forEach(p => {
+    [...window.ContractoPaletas.lista, {id: "", nome: "Personalizada"}].forEach((p, i) => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "paleta"; b.dataset.paleta = p.id; b.setAttribute("role", "radio");
+      b.type = "button"; b.className = i < PALETAS_VISIVEIS ? "paleta" : "paleta extra"; b.dataset.paleta = p.id; b.setAttribute("role", "radio");
       const faixa = document.createElement("span"); faixa.className = "paleta-faixa"; faixa.setAttribute("aria-hidden", "true");
       (p.id ? [p.clara, p.escura, p.impacto] : ["#EEF2F7", "#142236", cor()]).forEach(c => {
         const s = document.createElement("i"); s.style.background = c; faixa.append(s);
@@ -480,11 +482,17 @@
     });
     host.addEventListener("keydown", e => {
       if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-      const itens = [...host.querySelectorAll(".paleta")], i = itens.indexOf(document.activeElement);
+      const itens = [...host.querySelectorAll(".paleta")].filter(b => b.offsetParent), i = itens.indexOf(document.activeElement);
       if (i < 0) return;
       e.preventDefault();
       const alvo = itens[(i + (["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1) + itens.length) % itens.length];
       alvo.focus(); alvo.click();
+    });
+    const mais = document.getElementById("cfg-paletas-mais");
+    if (mais) mais.addEventListener("click", () => {
+      const todas = host.classList.toggle("todas");
+      mais.setAttribute("aria-expanded", String(todas));
+      mais.textContent = todas ? "Mostrar menos" : "Mostrar todas as paletas";
     });
     marcarPaleta(paletaAtual);
   }
