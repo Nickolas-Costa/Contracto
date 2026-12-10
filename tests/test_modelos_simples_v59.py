@@ -218,5 +218,17 @@ class TestDampHtml(unittest.TestCase):
         self.assertNotIn("PARTICIPANTE.", texto.upper())  # variável ausente fica em branco, não vira o nome
 
 
+class TestHtmlPreenchido(unittest.TestCase):
+    def test_valor_digitado_nao_escapa_do_script(self):
+        from services.html_form_service import html_preenchido
+        with tempfile.TemporaryDirectory() as tmp:
+            modelo = Path(tmp) / "f.html"
+            modelo.write_text("<html><body></body></html>", encoding="utf-8")
+            html = html_preenchido(modelo, {"nome": "</script><!--<script>alert(1)</script>"})
+        self.assertEqual(html.count("<script>"), 1)
+        self.assertEqual(html.count("</script>"), 1)
+        self.assertIn("\\u003c/script>", html)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -239,7 +239,7 @@
         if(["queued","running","sending"].includes(job.status)){
           // A API informa completed/total (JobState); message/step/progress nunca existiram e a barra não andava.
           const feitos=job.completed||0;
-          prog?.atualizar("Processando…",job.total ? "Documento "+Math.min(feitos+1,job.total)+" de "+job.total : "",feitos ? Math.round(100*feitos/job.total) : null);
+          prog?.atualizar("Processando…",job.total ? "Documento "+Math.min(feitos+1,job.total)+" de "+job.total : "",job.total ? 100*feitos/job.total : null);
         } else if(job.status==="completed"){
           const tipo = active.tipo;
           fecharProgresso();active=null;busy=false;

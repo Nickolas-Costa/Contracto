@@ -76,7 +76,8 @@ def recursos_locais(modelo: Path) -> list[str]:
 def html_preenchido(modelo: Path, valores: dict[str, str]) -> str:
     """HTML do modelo com o script que aplica os valores ao abrir."""
     conteudo = modelo.read_text(encoding="utf-8-sig")
-    dados = json.dumps(valores, ensure_ascii=False).replace("</", "<\\/")
+    # Todo "<" vira <: nem "</script>" nem "<!--" digitados num campo saem do bloco <script>.
+    dados = json.dumps(valores, ensure_ascii=False).replace("<", "\\u003c")
     script = _SCRIPT % dados
     posicao = conteudo.lower().rfind("</body>")
     return conteudo[:posicao] + script + conteudo[posicao:] if posicao >= 0 else conteudo + script
