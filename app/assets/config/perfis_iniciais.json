@@ -154,11 +154,7 @@
       }
     },
     "modelo_07": {
-      "NOME COMPLETO": "participante.nome_completo",
-      "CPF": "participante.cpf_formatado",
-      "RG": "participante.rg",
-      "ESTADO CIVIL": "participante.estado_civil",
-      "ENDERECO": "participante.endereco",
+      "QUALIFICACAO": {"modelo": "Eu, {participante.nome_completo}, CPF {participante.cpf_formatado}, RG: {participante.rg}, estado civil: {participante.estado_civil}, resido na/em: {participante.endereco}."},
       "MATRICULA": "global.matricula",
       "NOME_COMPLETO2": "participante.nome_completo",
       "2CPF": "participante.cpf_formatado",

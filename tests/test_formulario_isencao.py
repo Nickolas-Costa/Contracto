@@ -64,11 +64,10 @@ class TestFormularioIsencao(unittest.TestCase):
             campos = reader.get_fields() or {}
 
             # Campos do requerente
-            self.assertEqual(campos["NOME COMPLETO"].get("/V"), "ANA CLAUDIA MOURA")
-            self.assertEqual(campos["CPF"].get("/V"), "999.888.777-66")
-            self.assertEqual(campos["RG"].get("/V"), "2008999888-7 SSP/CE")
-            self.assertEqual(campos["ESTADO CIVIL"].get("/V"), "Solteiro(a)")
-            self.assertEqual(campos["ENDERECO"].get("/V"), "RUA CENTRAL, 100")
+            # Texto corrido num campo só: sem espaços vazios entre os dados e o texto fixo.
+            self.assertEqual(campos["QUALIFICACAO"].get("/V"),
+                             "Eu, ANA CLAUDIA MOURA, CPF 999.888.777-66, RG: 2008999888-7 SSP/CE, "
+                             "estado civil: Solteiro(a), resido na/em: RUA CENTRAL, 100.")
             self.assertEqual(campos["MATRICULA"].get("/V"), "54.321")
 
             # Campos 2 (Assinatura herdada automaticamente)

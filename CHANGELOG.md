@@ -8,6 +8,7 @@ Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 ### Corrigido
 - Declaração de Parentesco: o participante principal agora é o proponente (o mesmo do DAMP) e cada parente que declara (dependente) entra como participante 2, 3 ou 4; saem os campos "Nome/CPF do proponente". Perfis já salvos são corrigidos ao abrir.
 - Formulários combinados: cada formulário gera só para os participantes que cabem nele (ex.: DAMP só do proponente, Parentesco do parente), em vez de recusar a geração.
+- Requerimento de Isenção: o parágrafo "Eu, …, CPF …, RG …, estado civil …, resido na/em …" virou texto corrido num campo só, sem os espaços vazios entre os dados; a fonte só diminui quando o texto não cabe nas 3 linhas.
 - DAMP em HTML: o PDF sai com cabeçalho e rodapé do navegador (data e hora da emissão, local do arquivo e numeração de página).
 
 ## [5.12.1] - 2026-12-07
