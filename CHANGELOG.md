@@ -3,7 +3,7 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
-## [Não lançado]
+## [5.12.2] - 2026-12-15
 
 ### Corrigido
 - Declaração de Parentesco: o participante principal agora é o proponente (o mesmo do DAMP) e cada parente que declara (dependente) entra como participante 2, 3 ou 4; saem os campos "Nome/CPF do proponente". Perfis já salvos são corrigidos ao abrir.
