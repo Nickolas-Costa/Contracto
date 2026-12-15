@@ -103,6 +103,10 @@ def validar_antes_de_gerar(
             "(ex.: 15/07/2026)."
         )
 
+    if len(participantes) < 2 and any(f.geracao == "por_dependente" for f in perfil.formularios):
+        erros.append(f"{perfil.nome}: o participante principal é o proponente; "
+                     "adicione o parente que declara como participante 2.")
+
     if not perfil.formularios:
         erros.append(f"O perfil '{perfil.nome}' não possui nenhum formulário configurado.")
     else:
@@ -258,7 +262,9 @@ def gerar_documentos(
         
         # Decide se gera 1 para todos ou 1 para cada participante
         is_por_processo = formulario.geracao in ("por_processo", "unico")
-        alvos = [participantes[0]] if is_por_processo else participantes
+        # Por dependente: o principal é o proponente (citado como participante.1) e não recebe o documento.
+        por_dependente = formulario.geracao == "por_dependente"
+        alvos = [participantes[0]] if is_por_processo else participantes[1:] if por_dependente else participantes
         
         html = caminho_modelo.suffix.lower() in EXTENSOES_HTML
         try:
@@ -284,7 +290,7 @@ def gerar_documentos(
                 resolver = lambda origem: resolver_variavel(
                     origem,
                     participante,
-                    todos_participantes=participantes if is_por_processo else None,
+                    todos_participantes=participantes if is_por_processo or por_dependente else None,
                 )
                 val = resolver_especificacao(especificacao, resolver)
                 valores_pdf[campo_pdf] = val
@@ -348,7 +354,8 @@ def gerar_documentos_de_perfis(
                 on_progress(base + indice, total, nome)
 
         parcial = gerar_documentos(
-            participantes=participantes,
+            # Cada perfil só vê os participantes que cabem nele (ex.: DAMP só do proponente, com o parente ao lado).
+            participantes=participantes[:max(1, perfil.max_participantes)],
             perfil=perfil,
             pasta_saida=pasta_saida,
             formularios_ativos=formularios_ativos,

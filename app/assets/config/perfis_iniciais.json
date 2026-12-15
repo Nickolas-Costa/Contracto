@@ -215,7 +215,7 @@
       "ANO": "data.ano"
     },
     "modelo_10": {
-      "DECLARACAO_PARENTE": {"modelo": "Eu, {participante.nome_completo}, CPF {participante.cpf_formatado}, estado civil {participante.estado_civil}, declaro, sob as penas da Lei n.º 7.115/1983, que sou {participante.grau_parentesco} do proponente {global.proponente_nome}, CPF {global.proponente_cpf}, com quem resido no endereço {global.endereco_compartilhado} há pelo menos 6 (seis) meses."},
+      "DECLARACAO_PARENTE": {"modelo": "Eu, {participante.nome_completo}, CPF {participante.cpf_formatado}, estado civil {participante.estado_civil}, declaro, sob as penas da Lei n.º 7.115/1983, que sou {participante.grau_parentesco} do proponente {participante.1.nome_completo}, CPF {participante.1.cpf_formatado}, com quem resido no endereço {global.endereco_compartilhado} há pelo menos 6 (seis) meses."},
       "DECLARACAO_CONJUGE": {"modelo": "Eu, {participante.conjuge_nome}, declaro que também não possuo nenhum tipo de rendimento, seja renda formal ou informal, exceto os benefícios temporários de natureza indenizatória, assistencial ou previdenciária, como auxílio-doença, auxílio-acidente, seguro-desemprego, benefício de prestação continuada (BPC) e benefício do Programa Bolsa Família, ou outros que vierem a substituí-los de acordo com a Lei 14.620 de 13/07/2023.", "condicoes": [{"participante.estado_civil": ["Casado(a)", "União Estável"]}], "valor_falso": ""},
       "DATA": {"origem": "participante.data_assinatura", "formato": "DATA_EXTENSO"}
     },
@@ -2503,16 +2503,15 @@
       "perfil": {
         "nome": "Declaração de Parentesco",
         "formularios": [
-          {"nome": "Declaração de Parentesco", "caminho": "", "geracao": "por_participante", "mapeamento": {}, "recurso": "modelo_10"}
+          {"nome": "Declaração de Parentesco", "caminho": "", "geracao": "por_dependente", "mapeamento": {}, "recurso": "modelo_10"}
         ],
         "documentos_extras": [],
         "campos_entrada": [
-          {"id": "estado_civil", "rotulo": "Estado Civil", "tipo": "SELECAO", "opcoes": ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"], "valor_padrao": "Solteiro(a)", "escopo": "participante", "icone": "person", "aba": "Parente (declarante)"},
-          {"id": "grau_parentesco", "rotulo": "Grau de parentesco com o proponente", "tipo": "TEXTO", "placeholder": "Ex: mãe, pai, filho(a), irmão(ã)", "escopo": "participante", "icone": "person", "aba": "Parente (declarante)"},
-          {"id": "conjuge_nome", "rotulo": "Nome do cônjuge/companheiro(a)", "tipo": "TEXTO", "obrigatorio": false, "visivel_quando": [{"estado_civil": ["Casado(a)", "União Estável"]}], "escopo": "participante", "icone": "person", "aba": "Parente (declarante)"},
-          {"id": "proponente_nome", "rotulo": "Nome do proponente", "tipo": "TEXTO", "escopo": "global", "icone": "person", "aba": "Proponente"},
-          {"id": "proponente_cpf", "rotulo": "CPF do proponente", "tipo": "CPF", "escopo": "global", "icone": "document", "aba": "Proponente"},
-          {"id": "endereco_compartilhado", "rotulo": "Endereço onde moram juntos", "tipo": "TEXTO", "placeholder": "Ex: Rua das Flores, 123 - Centro, Camocim-CE", "largura": "cheia", "escopo": "global", "icone": "location", "aba": "Proponente"},
+          {"id": "aviso_parentesco", "rotulo": "O participante principal é o proponente. Adicione cada parente que declara (dependente) como participante 2, 3 ou 4.", "tipo": "AVISO", "obrigatorio": false, "escopo": "global", "aba": "Proponente"},
+          {"id": "estado_civil", "rotulo": "Estado Civil", "tipo": "SELECAO", "opcoes": ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"], "valor_padrao": "Solteiro(a)", "escopo": "participante", "desde_participante": 2, "icone": "person", "aba": "Parente que declara (dependente)"},
+          {"id": "grau_parentesco", "rotulo": "Grau de parentesco com o proponente", "tipo": "TEXTO", "placeholder": "Ex: mãe, pai, filho(a), irmão(ã)", "escopo": "participante", "desde_participante": 2, "icone": "person", "aba": "Parente que declara (dependente)"},
+          {"id": "conjuge_nome", "rotulo": "Nome do cônjuge/companheiro(a)", "tipo": "TEXTO", "obrigatorio": false, "visivel_quando": [{"estado_civil": ["Casado(a)", "União Estável"]}], "escopo": "participante", "desde_participante": 2, "icone": "person", "aba": "Parente que declara (dependente)"},
+          {"id": "endereco_compartilhado", "rotulo": "Endereço onde proponente e parente moram juntos", "tipo": "TEXTO", "placeholder": "Ex: Rua das Flores, 123 - Centro, Camocim-CE", "largura": "cheia", "escopo": "global", "icone": "location", "aba": "Proponente"},
           {"id": "data_assinatura", "rotulo": "Data da assinatura", "tipo": "DATA", "placeholder": "DD/MM/AAAA", "escopo": "global", "icone": "calendar", "aba": "Local e Data"},
           {"id": "local_assinatura", "rotulo": "Local da assinatura", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "icone": "location", "aba": "Local e Data"}
         ],
@@ -2522,7 +2521,21 @@
         "identificador": "parentesco", "categoria": "Declarações",
         "ordem": 17
       },
-      "modelos": ["modelo_10"]
+      "modelos": ["modelo_10"],
+      "correcoes": [
+        {
+          "chave": "parentesco_proponente_e_participante_principal",
+          "remover_campos": ["proponente_nome", "proponente_cpf"],
+          "novos_campos": [{"campo": {"id": "aviso_parentesco", "rotulo": "O participante principal é o proponente. Adicione cada parente que declara (dependente) como participante 2, 3 ou 4.", "tipo": "AVISO", "obrigatorio": false, "escopo": "global", "aba": "Proponente"}}],
+          "campos": {
+            "estado_civil": {"desde_participante": 2, "aba": "Parente que declara (dependente)"},
+            "grau_parentesco": {"desde_participante": 2, "aba": "Parente que declara (dependente)"},
+            "conjuge_nome": {"desde_participante": 2, "aba": "Parente que declara (dependente)"},
+            "endereco_compartilhado": {"rotulo": "Endereço onde proponente e parente moram juntos"}
+          },
+          "formularios": {"Declaração de Parentesco": {"geracao": "por_dependente"}}
+        }
+      ]
     },
     {
       "perfil": {

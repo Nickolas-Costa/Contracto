@@ -50,6 +50,11 @@ def preencher_equivalencias(valores: dict) -> None:
             valores[alvo] = derivar(valores)
 
 
+def _desde(a: CampoEntrada, b: CampoEntrada) -> int | None:
+    """Campo pedido a partir de participantes diferentes vale desde o primeiro deles."""
+    return min(a.desde_participante, b.desde_participante) if a.desde_participante and b.desde_participante else None
+
+
 def _unir_equivalentes(campos: list[CampoEntrada], campos_por_id: dict[str, CampoEntrada]) -> None:
     removidos = {}
     for alvo, (fonte, _, condicao) in EQUIVALENCIAS.items():
@@ -61,6 +66,7 @@ def _unir_equivalentes(campos: list[CampoEntrada], campos_por_id: dict[str, Camp
             origem.ate_participante = None
         else:
             origem.ate_participante = max(origem.ate_participante, derivado.ate_participante)
+        origem.desde_participante = _desde(origem, derivado)
         campos.remove(derivado)
         del campos_por_id[alvo]
         removidos[alvo] = condicao
@@ -153,6 +159,7 @@ def _unir_campo(atual: CampoEntrada, novo: CampoEntrada) -> str | None:
 
     limites = [valor for valor in (atual.ate_participante, novo.ate_participante) if valor]
     atual.ate_participante = max(limites) if limites else None
+    atual.desde_participante = _desde(atual, novo)
 
     if atual.minimo is None:
         atual.minimo = novo.minimo

@@ -1,5 +1,6 @@
 """Modelos do modo Simples adicionados na 5.9: geração ponta a ponta com dados sintéticos."""
 
+import json
 import sys
 import tempfile
 import time
@@ -66,12 +67,15 @@ class TestModelosSimplesNovos(unittest.TestCase):
         self.assertEqual((v["DIA"], v["MES"], v["ANO"]), ("08", "Junho", "2026"))
 
     def test_parentesco_paragrafo_do_conjuge_so_se_casado(self):
-        base = {"grau_parentesco": "mãe", "proponente_nome": "CARLOS", "proponente_cpf": "111.444.777-35",
-                "endereco_compartilhado": "Rua A, 1", "conjuge_nome": "RAIMUNDO", **COMUM}
-        casado, = gerar("parentesco", [{"nome_completo": "FRANCISCA", "cpf": "52998224725",
-                                        "campos_dinamicos": {**base, "estado_civil": "Casado(a)"}}])
-        solteiro, = gerar("parentesco", [{"nome_completo": "FRANCISCA", "cpf": "52998224725",
-                                          "campos_dinamicos": {**base, "estado_civil": "Solteiro(a)"}}])
+        # O principal é o proponente; a declaração sai só para o parente (participante 2).
+        proponente = {"nome_completo": "CARLOS", "cpf": "11144477735",
+                      "campos_dinamicos": {"endereco_compartilhado": "Rua A, 1", **COMUM}}
+        base = {"grau_parentesco": "mãe", "conjuge_nome": "RAIMUNDO"}
+        casado, = gerar("parentesco", [proponente, {"nome_completo": "FRANCISCA", "cpf": "52998224725",
+                                                    "campos_dinamicos": {**base, "estado_civil": "Casado(a)"}}])
+        solteiro, = gerar("parentesco", [proponente, {"nome_completo": "FRANCISCA", "cpf": "52998224725",
+                                                      "campos_dinamicos": {**base, "estado_civil": "Solteiro(a)"}}])
+        self.assertTrue(casado["DECLARACAO_PARENTE"].startswith("Eu, FRANCISCA, CPF 529.982.247-25, estado civil Casado(a)"))
         self.assertIn("que sou mãe do proponente CARLOS, CPF 111.444.777-35", casado["DECLARACAO_PARENTE"])
         self.assertTrue(casado["DECLARACAO_CONJUGE"].startswith("Eu, RAIMUNDO, declaro"))
         self.assertEqual(solteiro["DECLARACAO_CONJUGE"], "")
@@ -96,6 +100,61 @@ class TestModelosSimplesNovos(unittest.TestCase):
                                       "campos_dinamicos": {**extra, **COMUM}}])
                 self.assertEqual(len(docs), 1)
                 self.assertIn(esperado, docs[0][campo])
+
+
+class TestParentescoComDamp(unittest.TestCase):
+    """Proponente = participante principal (o do DAMP); o parente que declara entra como participante 2."""
+
+    def _perfis(self, *ids):
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(profile_manager, "_caminho_perfis", return_value=Path(tmp) / "nao_existe.json"):
+            profile_manager.invalidar_cache()
+            perfis = {p.identificador: p for p in profile_manager.carregar_perfis(forcar_disco=True)}
+            profile_manager.invalidar_cache()
+        return [perfis[i] for i in ids]
+
+    def test_campos_do_parente_so_a_partir_do_participante_2(self):
+        from services.profile_composer import combinar_perfis
+        combinado = combinar_perfis(self._perfis("inicial_01", "parentesco")).perfil
+        campos = {c.id: c for c in combinado.campos_entrada}
+        self.assertEqual(combinado.max_participantes, 4)
+        self.assertEqual(campos["grau_parentesco"].desde_participante, 2)
+        self.assertIsNone(campos["estadoCivil"].desde_participante)  # o DAMP também pede o do proponente
+        self.assertNotIn("proponente_nome", campos)
+        proponente = Participant(nome_completo="CARLOS", cpf="11144477735")
+        parente = Participant(nome_completo="FRANCISCA", cpf="52998224725", campos_dinamicos={"grau_parentesco": "mãe"})
+        _, erros = preparar_participantes([proponente, parente], combinado)
+        self.assertNotIn({"participant": 1, "field": "grau_parentesco"}, erros)
+        _, erros = preparar_participantes([proponente, Participant(nome_completo="F", cpf="52998224725")], combinado)
+        self.assertIn({"participant": 2, "field": "grau_parentesco"}, erros)
+
+    def test_cada_perfil_gera_so_para_os_participantes_que_cabem_nele(self):
+        from services import generator_service
+        damp, parentesco = self._perfis("inicial_01", "parentesco")
+        pessoas = [Participant(nome_completo="CARLOS", cpf="11144477735"), Participant(nome_completo="FRANCISCA", cpf="52998224725")]
+        vistos = {}
+        falso = lambda participantes, perfil, **_: vistos.setdefault(perfil.nome, len(participantes)) and generator_service.ResultadoGeracao()
+        with patch.object(generator_service, "gerar_documentos", side_effect=falso):
+            generator_service.gerar_documentos_de_perfis(pessoas, [damp, parentesco], Path("."))
+        self.assertEqual(vistos, {"MO 29300 (DAMP)": 1, "Declaração de Parentesco": 2})
+        erros = generator_service.validar_antes_de_gerar(pessoas[:1], parentesco, Path("."))
+        self.assertTrue(any(e.startswith("Declaração de Parentesco: o participante principal é o proponente") for e in erros))
+
+    def test_perfil_salvo_antigo_recebe_a_correcao(self):
+        antigo = {"nome": "Declaração de Parentesco", "identificador": "parentesco", "modo_fluxo": "formulario_simples",
+                  "formularios": [{"nome": "Declaração de Parentesco", "caminho": "", "geracao": "por_participante",
+                                   "recurso": "modelo_10"}],
+                  "campos_entrada": [{"id": "grau_parentesco", "rotulo": "Grau", "escopo": "participante"},
+                                     {"id": "proponente_nome", "rotulo": "Nome do proponente", "escopo": "global"}]}
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(profile_manager, "_caminho_perfis", return_value=Path(tmp) / "perfis.json"):
+            (Path(tmp) / "perfis.json").write_text(json.dumps([antigo]), encoding="utf-8")
+            profile_manager.invalidar_cache()
+            perfil = next(p for p in profile_manager.carregar_perfis(forcar_disco=True) if p.identificador == "parentesco")
+            profile_manager.invalidar_cache()
+        self.assertEqual(perfil.formularios[0].geracao, "por_dependente")
+        self.assertEqual([c.id for c in perfil.campos_entrada], ["grau_parentesco", "aviso_parentesco"])
+        self.assertEqual(perfil.campos_entrada[0].desde_participante, 2)
 
 
 class TestTrocaDeModelo(unittest.TestCase):
@@ -216,6 +275,10 @@ class TestDampHtml(unittest.TestCase):
             self.assertIn(trecho, texto)
         self.assertNotIn("DESEMPREGADO", texto.upper())  # alternativas não marcadas somem do PDF
         self.assertNotIn("PARTICIPANTE.", texto.upper())  # variável ausente fica em branco, não vira o nome
+        # Cabeçalho/rodapé do navegador: data/hora da emissão, local do arquivo e numeração de página.
+        self.assertIn("1/2", textos[0])
+        self.assertIn("2/2", textos[1])
+        self.assertIn("file:///", texto)
 
 
 if __name__ == "__main__":

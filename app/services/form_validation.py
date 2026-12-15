@@ -64,8 +64,11 @@ def preparar_participantes(participantes, perfil):
     result = copy.deepcopy(participantes)
     errors = []
     fields = ordenar_campos_para_exibicao(perfil.campos_entrada)
+    def fora_da_faixa(field, index):
+        return bool(field.ate_participante and index > field.ate_participante
+                    or field.desde_participante and index < field.desde_participante)
     def visible(field, participant, index):
-        if field.ate_participante and index > field.ate_participante:
+        if fora_da_faixa(field, index):
             return False
         # Insensível a caixa (mesmo motivo de mapping_engine._condicoes_atendidas).
         return not field.visivel_quando or any(
@@ -108,7 +111,7 @@ def preparar_participantes(participantes, perfil):
                     participant.definir_campo(field.id, calcular(field.calculo, values))
                 del pending[field.id]
         for field in fields:
-            if field.ate_participante and index > field.ate_participante:
+            if fora_da_faixa(field, index):
                 participant.definir_campo(field.id, "")
                 continue
             if not visible(field, participant, index):

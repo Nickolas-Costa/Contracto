@@ -34,7 +34,8 @@ class FormularioModelo:
     """Configuração de um formulário PDF associado ao perfil."""
     nome: str
     caminho: str
-    geracao: str = "por_participante"  # "por_participante" ou "unico"
+    # "por_participante", "unico"/"por_processo" ou "por_dependente" (um por participante, menos o principal).
+    geracao: str = "por_participante"
     mapeamento: dict[str, str | dict] = field(default_factory=dict)
     identificador: str = ""
     recurso: str = ""
@@ -103,6 +104,7 @@ class CampoEntrada:
     limpar_quando_oculto: bool = True
     calculo: str = ""
     ate_participante: int | None = None
+    desde_participante: int | None = None  # ex.: 2 = só parentes/dependentes, não o proponente
     # Apresentação sugerida para a Etapa 1: "select" (dropdown) ou "checkbox".
     apresentacao: str = "select"
     # Texto exibido por valor de SELECAO (o valor salvo continua sendo o código).
@@ -251,6 +253,10 @@ def _aplicar_correcoes(perfil: Perfil, correcoes: list[dict]) -> None:
             for atributo, valor in (ajustes.get(campo.id, {}) or {}).items():
                 if hasattr(campo, atributo):
                     setattr(campo, atributo, copy.deepcopy(valor))
+        for formulario in perfil.formularios:
+            for atributo, valor in (correcao.get("formularios", {}).get(formulario.nome, {}) or {}).items():
+                if hasattr(formulario, atributo):
+                    setattr(formulario, atributo, copy.deepcopy(valor))
         perfil.correcoes_aplicadas.append(chave)
 
 
@@ -531,7 +537,7 @@ def validar_perfis(perfis: list[Perfil]) -> None:
             if campo.tipo == "SELECAO" and not campo.opcoes:
                 raise ValueError(f"O campo de seleção '{campo.rotulo}' precisa de opções.")
         for formulario in perfil.formularios:
-            if formulario.geracao not in ("por_participante", "por_processo", "unico"):
+            if formulario.geracao not in ("por_participante", "por_processo", "unico", "por_dependente"):
                 raise ValueError(f"A forma de geração de '{formulario.nome}' não é suportada.")
             if not isinstance(formulario.mapeamento, dict):
                 raise ValueError(f"O mapeamento de '{formulario.nome}' precisa ser uma lista de campos válida.")
@@ -568,7 +574,7 @@ def problemas_estruturais(
         if campo.tipo == "SELECAO" and not campo.opcoes:
             problemas.append(f"Campo '{rotulo}': lista de opções vazia.")
     for formulario in perfil.formularios:
-        if formulario.geracao not in ("por_participante", "por_processo", "unico"):
+        if formulario.geracao not in ("por_participante", "por_processo", "unico", "por_dependente"):
             problemas.append(
                 f"Formulário '{formulario.nome}': forma de geração inválida."
             )

@@ -13,7 +13,7 @@
     const f = norm(field);
     // Insensível a caixa, espelhando mapping_engine/form_validation no backend.
     const same = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
-    return (!f.ate_participante || index <= f.ate_participante) &&
+    return (!f.ate_participante || index <= f.ate_participante) && (!f.desde_participante || index >= f.desde_participante) &&
       (!f.visivel_quando?.length || f.visivel_quando.some(group =>
         Object.entries(group).every(([id, accepted]) => (accepted || []).some(v => same(v, values[canonical(id)])))));
   }

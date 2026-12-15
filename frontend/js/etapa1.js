@@ -350,6 +350,8 @@
     else if(!composed)pending.push("Selecione formulários compatíveis.");
     if(previewPending)pending.push("Validando campos…");
     if(draft.people.length>maximum)pending.push("Remova participantes: limite do perfil é "+maximum+".");
+    const desde=Math.max(0,...fields.map(f=>f.desde_participante||0));
+    if(composed&&draft.people.length<desde)pending.push("O participante principal é o proponente: adicione o parente que declara (dependente) como participante "+desde+".");
     if(!draft.output_id)pending.push("Selecione a pasta de saída.");
     const targetFor=e=>controls.find(c=>c.id===form().canonical(e.field)&&!c.wrap.hidden&&(!e.participant||e.participant===c.index+1||c.field.escopo==="global"))?.input || $(e.field.replaceAll("_","-"));
     opcionais=[];

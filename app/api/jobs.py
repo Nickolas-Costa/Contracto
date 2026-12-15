@@ -290,11 +290,12 @@ class Jobs:
     def _generate_prepared(self, request, profiles, participants, relaxar=False):
         from services.generator_service import validar_antes_de_gerar  # import tardio: pypdf/pikepdf só quando precisa
         output = self.selections.resolve(request.output_id, "directory")
+        if len(participants) > max(profile.max_participantes for profile in profiles):
+            raise ApiError("participant_limit", "Quantidade de participantes excede o perfil", 422)
         for profile in profiles:
-            if len(participants) > profile.max_participantes:
-                raise ApiError("participant_limit", "Quantidade de participantes excede o perfil", 422)
             with contexto_log_api():
-                errors = validar_antes_de_gerar(participants, profile, output, relaxar)
+                # Mesma fatia que a geração usa (gerar_documentos_de_perfis).
+                errors = validar_antes_de_gerar(participants[:max(1, profile.max_participantes)], profile, output, relaxar)
             if errors:
                 raise ApiError("invalid_generation", "Confira campos obrigatórios, data e modelos do perfil", 422)
         forms = getattr(request, "forms_selecionados", None) or None

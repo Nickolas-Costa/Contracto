@@ -21,8 +21,8 @@ EXTENSOES_HTML = {".html", ".htm"}
 # Roda depois dos scripts da página: selects e caixas primeiro (podem esconder/limpar trechos),
 # textos por último. Fecha os avisos (modais) que a própria página abre ao marcar opções.
 # Impressão: escala de 85% (como no painel do navegador; a 90%, com FGTS marcado, o rodapé ainda caía numa 3ª página) e campos do tamanho
-# do texto. A largura automática da página mede antes de a fonte carregar e cortava o texto sob carga.
-_SCRIPT = """<style>@media print { html { zoom: 0.85; }
+# do texto. Zoom no body, não no html: no html o Edge some com o rodapé (URL e nº de página). A largura automática da página mede antes de a fonte carregar e cortava o texto sob carga.
+_SCRIPT = """<style>@media print { body { zoom: 0.85; }
   .autoajuste, .select_resizable { field-sizing: content; width: auto !important; min-width: 2ch; }
   ::placeholder { color: transparent; } }</style>
 <script>
@@ -109,7 +109,9 @@ def preencher_html(modelo: Path, valores: dict[str, str], saida_pdf: Path, html_
         copiar_com_recursos(modelo, conteudo, pagina)
         temporario = pasta / "saida.pdf"
         comando = [str(edge), "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-                   f"--user-data-dir={pasta / 'perfil'}", "--no-pdf-header-footer",
+                   # Cabeçalho/rodapé do navegador ligados (data e hora da emissão, local e nº de página), como na
+                   # impressão manual com "Cabeçalhos e rodapés"; o --print-to-pdf já imprime gráficos de fundo.
+                   f"--user-data-dir={pasta / 'perfil'}",
                    "--virtual-time-budget=10000", f"--print-to-pdf={temporario}", pagina.as_uri()]
         try:
             subprocess.run(comando, capture_output=True, timeout=90, check=False,
