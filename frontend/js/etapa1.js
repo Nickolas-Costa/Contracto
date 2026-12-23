@@ -368,8 +368,6 @@
     $("btn-pasta").disabled=!online()||busy();
     $("btn-adicionar").disabled=busy()||!composed||draft.people.length>=maximum;
     $("limite-participantes").textContent=draft.people.length+" de "+maximum+" participante(s)";
-    const badge=$("badge-participantes");
-    if(badge) badge.textContent=draft.people.length+" participante(s)";
     document.querySelectorAll('[data-editable], #lista-formularios .form-card input, #btn-escolher-formularios, #data-assinatura, #local-assinatura, #modo-simples, #modo-contrato, #modo-conversao').forEach(el=>el.disabled=busy());
     const btn=$("btn-ver-pendencias");btn.hidden=!pending.length&&!opcionais.length;
     btn.onclick=()=>{reviewing=true;atualizar();abrirListaPendencias();};

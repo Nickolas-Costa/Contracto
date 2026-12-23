@@ -3,6 +3,9 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Atualização v5.13.2:** ícone com o quadro original (degradê escuro, fio azul); instalador atualiza o cache de ícones da
+> barra de tarefas; barra superior sem o contador de participantes e com quebra abaixo de 1150 px.
+>
 > **Atualização v5.13.1:** Recentes (aba, "Continuar o último", duplo clique no `.contracto`) e histórico com opções em
 > Sistema (ADR 0043); leitor de formulários gerados e do DAMP HTML (ADR 0042); notificação do Windows ao concluir; calendário
 > colado ao campo com "Hoje"; Perfis por categoria; logo oficial C3. Planejado: navegação pelo teclado (calendário, seletor,

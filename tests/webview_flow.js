@@ -10,7 +10,6 @@
     assert([...document.querySelectorAll('#seletor-modelos .seletor-item')].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'one initial profile');
     assert(!$('pular-conteudo'),'skip link removed; landmarks bypass blocks');
     assert(document.querySelector('.toolbar .modos #modo-simples'),'modos inside toolbar (ADR 0021)');
-    assert($('badge-participantes'),'participant badge visible');
     assert(!document.getElementById('conexao'),'backend indicator removed (ADR 0021)');
     assert(!document.querySelector('#participantes [aria-invalid="true"]'),'untouched fields do not show errors');
     $('campo-0-cpf').dispatchEvent(new Event('blur'));

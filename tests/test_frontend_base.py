@@ -91,8 +91,7 @@ class TestFrontendBase(unittest.TestCase):
         html = (RAIZ / "index.html").read_text(encoding="utf-8")
         css = (RAIZ / "css/layout.css").read_text(encoding="utf-8")
         for exigido in ['lang="pt-BR"', "aria-current", 'role="status"',
-                        'aria-modal="true"', "<label", "prefers-reduced-motion",
-                        'id="badge-participantes"']:
+                        'aria-modal="true"', "<label", "prefers-reduced-motion"]:
             self.assertIn(exigido, html + css, exigido)
         # ADR 0021: nenhum indicador técnico de backend exposto ao usuário final.
         self.assertNotIn('id="conexao"', html)
@@ -128,7 +127,7 @@ class TestFrontendBase(unittest.TestCase):
         self.assertIn('id="btn-selecionar-todos"', html)
         # ADR 0021: modos dentro da toolbar, badge visível, sem painel lateral.
         self.assertIn('class="modos toolbar-mode"', html)
-        self.assertIn('id="badge-participantes"', html)
+        self.assertNotIn('id="badge-participantes"', html)  # contador sem uso: saiu para caber Recentes
         self.assertIn('id="paginacao-form"', html)
         self.assertNotIn('class="summary"', html)
         self.assertNotIn('id="resumo-participantes"', html)
@@ -185,7 +184,6 @@ class TestFrontendBase(unittest.TestCase):
         toolbar = html.split('<header class="toolbar">', 1)[1].split("</header>", 1)[0]
         self.assertIn('id="modo-simples"', toolbar)
         self.assertIn('id="modo-contrato"', toolbar)
-        self.assertIn('id="badge-participantes"', toolbar)
         self.assertNotIn('id="conexao"', toolbar)
 
     def test_ajustes_v4526_topbar_viewer_formato_e_perfis(self):
@@ -197,7 +195,7 @@ class TestFrontendBase(unittest.TestCase):
         z = int(re.search(r"z-index:(\d+)", toolbar).group(1))
         for seletor in (r"\.calendario-pop", r"#toasts", r"\.overlay"):
             self.assertLess(z, int(re.search(seletor + r"\{[^}]*z-index:(\d+)", css).group(1)), seletor)
-        self.assertRegex(css, r"@media\(max-width:1100px\)\{\.toolbar\{[^}]*position:relative")
+        self.assertRegex(css, r"@media\(max-width:1150px\)\{\.toolbar\{[^}]*position:relative")
         # Visualizador: uma única regra de largura, sem valor fixo em px/vw.
         self.assertEqual(len(re.findall(r"\.pdf-preview\{[^}]*width:", css)), 1)
         self.assertNotIn("min(900px,80vw)", css)

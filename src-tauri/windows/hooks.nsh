@@ -19,3 +19,13 @@
     ${Loop}
   ${EndIf}
 !macroend
+
+; O Windows guarda o ícone dos atalhos fixados na barra de tarefas em cache e não o troca quando o .exe muda:
+; ie4uinit -show manda redesenhar. O NSIS é 32 bits: Sysnative chega no System32 de verdade.
+!macro NSIS_HOOK_POSTINSTALL
+  ${If} ${FileExists} "$WINDIR\Sysnative\ie4uinit.exe"
+    Exec '"$WINDIR\Sysnative\ie4uinit.exe" -show'
+  ${ElseIf} ${FileExists} "$WINDIR\System32\ie4uinit.exe"
+    Exec '"$WINDIR\System32\ie4uinit.exe" -show'
+  ${EndIf}
+!macroend

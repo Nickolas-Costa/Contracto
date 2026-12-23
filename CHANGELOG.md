@@ -3,6 +3,15 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.13.2] - 2026-12-23
+
+### Alterado
+- Ícone volta ao quadro do ícone original (degradê escuro com fio azul) no lugar do navy chapado, mantendo a casa azul.
+- Barra superior: sai o contador "1 participante(s)" e os espaços diminuem, para Configurações caber com a aba Recentes.
+
+### Corrigido
+- O instalador manda o Windows atualizar o cache de ícones: atalhos fixados na barra de tarefas mostravam o ícone antigo.
+
 ## [5.13.1] - 2026-12-23
 
 ### Novo

@@ -1,6 +1,6 @@
 """Logo oficial do Contracto: C3 da rodada 8 (casa com C e a peça azul), escolhida em 2026-12-22.
 
-Gera em docs/icone/: icone_contracto.svg (ícone do app: quadro navy, casa azul), logo_cabecalho.svg e, em variantes/,
+Gera em docs/icone/: icone_contracto.svg (ícone do app: quadro escuro do ícone original, casa azul), logo_cabecalho.svg e, em variantes/,
 logo sem quadro (clara e negativa), horizontal com o nome, preto e branco, ícone com a casa branca e ícone chapado
 (sem luz e sombra, para 16–32 px). Depois: python scripts/gerar_icone.py atual
 Uso: python docs/icone/gerar_logo.py
@@ -10,6 +10,7 @@ import pathlib
 PASTA = pathlib.Path(__file__).parent
 VAR = PASTA / "variantes"
 NAVY, AZUL, AZUL_ICONE = "#142236", "#1766E8", "#3D8BFF"
+FUNDO_CHAPADO, BORDA = "#06122A", "#1B3F94"  # fundo e fio do ícone original
 ESCALA = 0.90
 SUBIR = 8  # a base grossa da casa pesa embaixo: subir um pouco centra o desenho a olho
 CASA = ("M32.0 210.0L32.0 101.4Q32.0 95.4 37.2 92.4L122.8 43.0Q128.0 40.0 133.2 43.0L218.8 92.4Q224.0 95.4 224.0 101.4L224.0 131.0"
@@ -24,6 +25,7 @@ DEFS = f"""<defs>
 <linearGradient id="azul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA2FF"/><stop offset="1" stop-color="#2468E0"/></linearGradient>
 <linearGradient id="azul_logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A86FF"/><stop offset="1" stop-color="#1257CF"/></linearGradient>
 <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22385A"/><stop offset="1" stop-color="#0F1B2D"/></linearGradient>
+<radialGradient id="fundo" cx="50%" cy="6%" r="100%"><stop offset="0" stop-color="#0B1C3A"/><stop offset=".6" stop-color="#06122A"/><stop offset="1" stop-color="#040B17"/></radialGradient>
 <linearGradient id="branco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE7F8"/></linearGradient>
 <filter id="sombra" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity=".38"/></filter>
 <filter id="sombra_leve" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0B1A33" flood-opacity=".22"/></filter>
@@ -35,10 +37,11 @@ def desenho(casa, peca, sombra=""):
     return f'<g{filtro}><path fill="{casa}" d="{CASA}"/><path fill="{peca}" d="{PECA}"/></g>'
 
 
-def em_quadro(corpo, fundo):
-    # Quadro liso, como o ícone antigo e os outros da barra de tarefas: a luz fica só na casa.
+def em_quadro(corpo, fundo, borda=BORDA):
+    # Quadro do ícone original do Contracto (5.x): degradê escuro com luz no alto e fio azul; a luz forte fica só na casa.
     t = 128 - 128 * ESCALA
-    return (f'<rect id="tile" width="256" height="256" rx="56" fill="{fundo}"/>'
+    fio = f' stroke="{borda}" stroke-width="2"' if borda else ""
+    return (f'<rect id="tile" x="1.5" y="1.5" width="253" height="253" rx="56" fill="{fundo}"{fio}/>'
             f'<g transform="translate({t:.1f} {t - SUBIR:.1f}) scale({ESCALA})">{corpo}</g>')
 
 
@@ -56,10 +59,10 @@ def horizontal(casa, peca, texto, sombra=""):
 
 VARIANTES = {
     # nome: (conteúdo, descrição)
-    "icone_contracto": (svg(em_quadro(desenho("url(#azul)", "url(#branco)", "sombra_leve"), NAVY)), "ícone do app"),
-    "variantes/icone_casa_branca": (svg(em_quadro(desenho("url(#branco)", "url(#azul)", "sombra_leve"), NAVY)), "ícone, casa branca"),
-    "variantes/icone_chapado": (svg(em_quadro(desenho(AZUL_ICONE, "#FFFFFF"), NAVY), defs=False), "ícone chapado (16–32 px)"),
-    "variantes/icone_pb": (svg(em_quadro(desenho("#FFFFFF", "#FFFFFF"), "#000000"), defs=False), "ícone preto e branco"),
+    "icone_contracto": (svg(em_quadro(desenho("url(#azul)", "url(#branco)", "sombra_leve"), "url(#fundo)")), "ícone do app"),
+    "variantes/icone_casa_branca": (svg(em_quadro(desenho("url(#branco)", "url(#azul)", "sombra_leve"), "url(#fundo)")), "ícone, casa branca"),
+    "variantes/icone_chapado": (svg(em_quadro(desenho(AZUL_ICONE, "#FFFFFF"), FUNDO_CHAPADO), defs=False), "ícone chapado (16–32 px)"),
+    "variantes/icone_pb": (svg(em_quadro(desenho("#FFFFFF", "#FFFFFF"), "#000000", None), defs=False), "ícone preto e branco"),
     "variantes/logo": (svg(desenho("url(#navy)", "url(#azul_logo)", "sombra_leve")), "logo, fundo claro"),
     "variantes/logo_negativa": (svg(desenho("url(#branco)", "url(#azul)", "sombra")), "logo, fundo escuro"),
     "variantes/logo_pb": (svg(desenho("#000000", "#000000"), defs=False), "logo preta"),
@@ -77,7 +80,7 @@ def desenho_pb(cor):
     return f'{MASCARA}<path fill="{cor}" mask="url(#folga)" d="{CASA}"/><path fill="{cor}" d="{PECA}"/>'
 
 
-VARIANTES["variantes/icone_pb"] = (svg(em_quadro(desenho_pb("#FFFFFF"), "#000000"), defs=False), "ícone preto e branco")
+VARIANTES["variantes/icone_pb"] = (svg(em_quadro(desenho_pb("#FFFFFF"), "#000000", None), defs=False), "ícone preto e branco")
 VARIANTES["variantes/logo_pb"] = (svg(desenho_pb("#000000"), defs=False), "logo preta")
 VARIANTES["variantes/logo_pb_negativa"] = (svg(desenho_pb("#FFFFFF"), defs=False), "logo branca")
 VARIANTES["variantes/logo_horizontal_pb"] = (horizontal("#000000", "#000000", "#000000").replace(desenho("#000000", "#000000"), desenho_pb("#000000")), "horizontal preta")
