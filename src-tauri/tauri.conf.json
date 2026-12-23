@@ -17,6 +17,9 @@
     "targets": ["nsis"],
     "icon": ["../app/assets/icons/app_icon.ico"],
     "resources": { "binaries/sidecar/": "sidecar/" },
+    "fileAssociations": [
+      { "ext": ["contracto"], "name": "Contracto.Trabalho", "description": "Dados de um trabalho do Contracto", "role": "Editor" }
+    ],
     "windows": {
       "nsis": { "installMode": "currentUser", "languages": ["PortugueseBR"], "installerHooks": "windows/hooks.nsh" }
     }

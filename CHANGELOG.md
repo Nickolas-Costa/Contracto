@@ -10,11 +10,12 @@ Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 - O leitor também reconhece o MO 29300 (DAMP) em HTML pela estrutura do próprio formulário.
 - Notificação do Windows quando um trabalho termina (ou falha) com o app em segundo plano, além de piscar na barra.
 - Cópia dos dados de cada trabalho: arquivo `.contracto` na pasta dos documentos e lista dos 30 últimos no app, com opções para desligar e "Apagar histórico" em Configurações › Sistema (ADR 0043).
+- Aba Recentes para buscar e reabrir os últimos trabalhos, faixa "Continuar o último" na tela inicial e duplo clique num arquivo `.contracto` abre o app já preenchido.
 
 ### Alterado
 - Calendário abre colado ao campo (abaixo, ou acima se não couber), sem escurecer a tela, com setas no traço dos ícones e o botão "Hoje".
 - Perfis divididos pelas mesmas categorias do popup de formulários.
-- Logo oficial: casa azul com luz e sombra no quadro do ícone; variantes PB, negativa, horizontal com texto e casa branca em `docs/icone/variantes/`.
+- Logo oficial: casa azul com luz suave sobre o quadro navy liso, um pouco maior e mais alta; variantes PB, negativa, horizontal com texto e casa branca em `docs/icone/variantes/`.
 - O rodapé impresso do formulário em HTML mostra a pasta de destino, não uma pasta temporária com o nome do usuário do Windows.
 - Avisos (toasts e conferência) sem a faixa colorida na lateral.
 

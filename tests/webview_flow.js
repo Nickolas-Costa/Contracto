@@ -201,6 +201,14 @@
     assert(document.querySelector('[data-etapa="1"]').getAttribute('aria-current')==='step','navigation synchronized');
     input('campo-0-nome_completo','PESSOA QA EDITADA');
     assert($('btn-finalizar').disabled && !$('lista-resultados').children.length,'old result invalidated on edit');
+    // Recentes (ADR 0043): o trabalho gerado aparece e Reabrir devolve os dados, perguntando antes de trocar o que está digitado.
+    document.querySelector('[data-tela="recentes"]').click();
+    await wait(()=>!$('tela-recentes').hidden&&$('lista-recentes').textContent.includes('PESSOA QA'),'recent job listed');
+    $('lista-recentes').querySelector('.btn-primary').click();
+    await wait(()=>[...document.querySelectorAll('.modal .acoes button')].some(b=>b.textContent==='Reabrir'),'reopen asks before replacing the typed data');
+    [...document.querySelectorAll('.modal .acoes button')].find(b=>b.textContent==='Reabrir').click();
+    await wait(()=>!$('tela-inicio').hidden&&$('campo-0-nome_completo')?.value==='PESSOA QA UM','reopen restores the saved data');
+    assert($('campo-0-endereco').value==='RUA QA'&&!$('pasta-saida').value,'reopen keeps fields and asks for the folder again');
     window.__qaResult={ok:true,checks};
   } catch(error) {window.__qaResult={ok:false,error:String(error),checks};}
 })();

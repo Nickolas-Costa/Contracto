@@ -104,6 +104,14 @@
     return request("POST", "/api/v1/settings/restore", {});
   }
 
+  async function getHistory() {
+    return request("GET", "/api/v1/history");
+  }
+
+  async function takeOpened() {
+    return request("POST", "/api/v1/history/opened", {});
+  }
+
   async function clearHistory() {
     return request("DELETE", "/api/v1/history");
   }
@@ -174,6 +182,8 @@
     backupSystem,
     restoreSystem,
     restoreSettings,
-    clearHistory
+    clearHistory,
+    getHistory,
+    takeOpened
   };
 })();

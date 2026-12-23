@@ -318,7 +318,7 @@ class Jobs:
             # Na pasta escolhida (a do cliente), nunca na "(gerados)", que é apagada depois.
             from services import historico
             config = config_manager.carregar_config()
-            dados = historico.montar(request.profile_ids, profiles, request.participants)
+            dados = historico.montar(profiles, request.participants)
             try:
                 if config.get("salvar_arquivo_contracto", True):
                     historico.gravar_arquivo(output, nome_pasta_processo(participants).removeprefix("Contrato "), dados)

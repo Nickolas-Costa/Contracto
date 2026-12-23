@@ -309,6 +309,18 @@ def create_app(session):
             return {"status": "error", "message": "Falha ao executar reparo do sistema."}
         return {"status": "success" if resultado.sucesso else "warning", "message": resultado.titulo}
 
+    @app.get("/api/v1/history")
+    def list_history():
+        from services import historico
+        return {"itens": historico.listar()}
+
+    @app.post("/api/v1/history/opened")
+    def take_opened():
+        # Consome a caixa de entrada: cada arquivo aberto com duplo clique chega uma vez só.
+        from services import historico
+        trabalhos, recusados = historico.retirar_aberturas()
+        return {"itens": trabalhos, "recusados": recusados}
+
     @app.delete("/api/v1/history")
     def clear_history():
         from services import historico

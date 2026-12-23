@@ -241,5 +241,21 @@
         local_assinatura: draft.globals.local_assinatura || "", campos_dinamicos: dynamic};
     });
   }
-  window.ContractoForm = {canonical, visible, paginaDe, cpfValid, cnpjValid, docValid, pisValid, emailValid, anoValid, valorNumericoValid, dateValid, dateFuture, participants, formatCpfProgressive, formatDocProgressive, formatDateProgressive, formatMoedaProgressive, formatMoedaFinal, formatTelefoneProgressive, formatPisProgressive, formatCnpjProgressive, formatCepProgressive, comporEndereco, mascaras, mascarar, rotuloOpcao, calcular};
+  // Inverso de participants(): dados salvos (.contracto, Recentes) voltam para pessoas e campos compartilhados.
+  function restaurar(participantes, fields) {
+    const globais = new Set(fields.filter(f => f.escopo === "global").map(f => canonical(f.id)));
+    const parte = new RegExp("_(" + PARTES_ENDERECO.join("|") + ")$");
+    const primeira = participantes[0] || {};
+    const globals = {data_assinatura: primeira.data_assinatura || "", local_assinatura: primeira.local_assinatura || ""};
+    const people = participantes.map((p, i) => {
+      const pessoa = {nome_completo: p.nome_completo || "", cpf: p.cpf || ""};
+      Object.entries(p.campos_dinamicos || {}).forEach(([k, v]) => {
+        if (!globais.has(k) && !globais.has(k.replace(parte, ""))) pessoa[k] = v;
+        else if (i === 0) globals[k] = v;
+      });
+      return pessoa;
+    });
+    return {people, globals};
+  }
+  window.ContractoForm = {canonical, visible, paginaDe, cpfValid, cnpjValid, docValid, pisValid, emailValid, anoValid, valorNumericoValid, dateValid, dateFuture, participants, restaurar, formatCpfProgressive, formatDocProgressive, formatDateProgressive, formatMoedaProgressive, formatMoedaFinal, formatTelefoneProgressive, formatPisProgressive, formatCnpjProgressive, formatCepProgressive, comporEndereco, mascaras, mascarar, rotuloOpcao, calcular};
 })();

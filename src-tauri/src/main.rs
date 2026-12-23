@@ -131,6 +131,7 @@ fn iniciar(app: &AppHandle) -> Result<(), String> {
         .with_file_name("sidecar")
         .join("Contracto_sidecar.exe");
     let mut filho = sem_janela(&mut Command::new(exe))
+        .args(std::env::args_os().skip(1)) // duplo clique num .contracto: o sidecar põe o arquivo na caixa de entrada
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

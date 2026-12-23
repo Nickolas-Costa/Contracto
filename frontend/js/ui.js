@@ -225,9 +225,9 @@
     document.querySelectorAll("#stepper .step-divider").forEach((d, i) => d.classList.toggle("feito", i + 1 < etapaAtual));
   }
   function mostrarTela(nome) {
-    if (!["inicio", "conferir", "etapa2", "perfis", "config", "conversao"].includes(nome)) return;
+    if (!["inicio", "conferir", "etapa2", "perfis", "recentes", "config", "conversao"].includes(nome)) return;
     document.getElementById("stepper").hidden = !["inicio", "conferir", "etapa2"].includes(nome);
-    ["inicio", "conferir", "etapa2", "perfis", "config", "conversao"].forEach((t) => {
+    ["inicio", "conferir", "etapa2", "perfis", "recentes", "config", "conversao"].forEach((t) => {
       const el = document.getElementById("tela-" + t);
       if (el) el.hidden = t !== nome;
     });
@@ -244,6 +244,7 @@
     if (nome === "perfis" && window.ContractoEtapa1?.carregarTelaPerfis) {
       window.ContractoEtapa1.carregarTelaPerfis();
     }
+    if (nome === "recentes") window.ContractoRecentes?.carregar();
     if (nome === "inicio" || nome === "config" || nome === "conversao" || nome === "conferir") {
       window.ContractoEtapa2?.atualizar();
     }

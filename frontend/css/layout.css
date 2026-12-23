@@ -394,6 +394,8 @@ body:has(#splash:not([hidden])) #app{visibility:hidden}
 .leitura-banner-icone{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--c-primary);color:var(--c-on-primary)}
 .leitura-banner-texto{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.leitura-banner-texto strong{font-size:15px}.leitura-banner-texto span{font-size:13px;color:var(--c-text-secondary)}
 @media(max-width:900px){.leitura-banner{flex-wrap:wrap}.leitura-banner-texto{flex-basis:100%;order:2}}
+.faixa-continuar{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--c-primary) 35%,var(--c-border));border-radius:12px;background:color-mix(in srgb,var(--c-primary) 7%,var(--c-surface));font-size:14px}.faixa-continuar>span{flex:1;min-width:0}.faixa-continuar[hidden]{display:none}
+.recente-pasta{overflow-wrap:anywhere}
 .modal.modal-leitura{width:min(1240px,calc(100vw - 32px))}
 .leitura{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px;height:min(74dvh,740px)}
 .leitura[data-vazio="true"]{grid-template-columns:minmax(0,1fr)}.leitura[data-vazio="true"] .leitura-dir{display:none}

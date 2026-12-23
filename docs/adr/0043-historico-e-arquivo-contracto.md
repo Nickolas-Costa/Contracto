@@ -15,7 +15,12 @@ Refazer um trabalho exigia digitar tudo de novo. A pasta dos documentos pode ser
 3. "Apagar histórico" remove a lista; os documentos e os `.contracto` nas pastas ficam.
 4. O tour menciona o histórico e onde desligá-lo.
 
+5. Aba **Recentes** (no padrão da aba Perfis): busca por nome, CPF ou perfil, grupos Hoje / Esta semana / Mais antigos e "Reabrir". Na tela de Documentos, uma faixa oferece continuar o último trabalho; some ao fechar ou ao começar a digitar outro.
+6. Reabrir acha os perfis pelo **nome** (o ID da API muda a cada sessão), troca para o modo deles, monta o formulário e devolve cada valor ao dono certo (pessoa ou campo compartilhado; `restaurar()` é o inverso de `participants()`). Pergunta antes se já há um trabalho digitado. A pasta de saída é escolhida de novo: a autorização da pasta vale só para a sessão.
+7. **Duplo clique no `.contracto`**: o instalador associa a extensão ao app; o Rust repassa os argumentos ao sidecar, que guarda o caminho numa caixa de entrada na pasta de dados **antes** de conferir a instância única. A página consome a caixa ao abrir e sempre que a janela ganha foco, então funciona com o app fechado ou já aberto. O arquivo vem de fora: só passa com extensão `.contracto`, até 1 MB, `formato: "contracto"`, 1 a 4 participantes e perfis com nome.
+
 ## Limitações
 
-- Ainda não há tela para ver a lista ou reabrir um trabalho: vem com a tela de Recentes (em desenho). Reabrir vai preencher o formulário com os valores exatos, em vez de passar pelo leitor como sugestão.
+- Sem "abrir pasta" nem "remover um item" por cartão: abrir uma pasta qualquer pelo shell exigiria autorizar caminhos vindos do histórico; para limpar, "Apagar histórico".
+- Perfil renomeado ou excluído depois do trabalho: reabrir avisa quais faltam e não abre.
 - Os dados ficam em texto simples no computador, como os próprios PDFs gerados.

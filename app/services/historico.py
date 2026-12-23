@@ -13,9 +13,10 @@ from utils.json_storage import salvar_json
 LIMITE = 30  # alguns KB por trabalho: o histórico inteiro fica bem abaixo de 1 MB
 
 
-def montar(profile_ids, perfis, participantes) -> dict:
+def montar(perfis, participantes) -> dict:
+    # Pelo nome: o ID do perfil na API é sorteado a cada sessão.
     return {"formato": "contracto", "versao": 1, "criado_em": datetime.now().isoformat(timespec="seconds"),
-            "perfis": [{"id": i, "nome": p.nome} for i, p in zip(profile_ids, perfis)],
+            "perfis": [{"nome": p.nome} for p in perfis],
             "participantes": [p.model_dump() for p in participantes]}
 
 
@@ -46,3 +47,51 @@ def registrar(dados: dict, pasta: Path) -> None:
 
 def limpar() -> None:
     _caminho().unlink(missing_ok=True)
+
+
+def ler_contracto(caminho: Path) -> dict:
+    """Arquivo aberto com duplo clique: vem de fora, então só passa no formato esperado."""
+    if caminho.suffix.lower() != ".contracto" or caminho.stat().st_size > 1_000_000:
+        raise ValueError("arquivo_invalido")
+    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    if not isinstance(dados, dict):
+        raise ValueError("arquivo_invalido")
+    pessoas, perfis = dados.get("participantes"), dados.get("perfis")
+    if (dados.get("formato") != "contracto" or not isinstance(pessoas, list) or not 1 <= len(pessoas) <= 4
+            or not all(isinstance(p, dict) and isinstance(p.get("campos_dinamicos", {}), dict) for p in pessoas)
+            or not isinstance(perfis, list) or not perfis
+            or not all(isinstance(p, dict) and isinstance(p.get("nome"), str) for p in perfis)):
+        raise ValueError("arquivo_invalido")
+    return {**dados, "pasta": str(caminho.parent), "arquivo": caminho.name}
+
+
+def _caixa() -> Path:
+    return config_manager._diretorio_config() / "abrir.json"
+
+
+def enfileirar_aberturas(argumentos) -> None:
+    """Duplo clique num .contracto: o caminho espera aqui até a página do app (aberta agora ou já aberta) pedir."""
+    novos = [str(Path(a).resolve()) for a in argumentos if str(a).lower().endswith(".contracto") and Path(a).is_file()]
+    if not novos:
+        return
+    try:
+        anteriores = json.loads(_caixa().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        anteriores = []
+    salvar_json(_caixa(), [*(anteriores if isinstance(anteriores, list) else []), *novos][-5:])
+
+
+def retirar_aberturas() -> tuple[list[dict], int]:
+    """Lê e esvazia a caixa: devolve os trabalhos válidos e quantos arquivos foram recusados."""
+    try:
+        caminhos = json.loads(_caixa().read_text(encoding="utf-8"))
+        _caixa().unlink(missing_ok=True)
+    except (OSError, ValueError):
+        return [], 0
+    trabalhos, recusados = [], 0
+    for caminho in caminhos if isinstance(caminhos, list) else []:
+        try:
+            trabalhos.append(ler_contracto(Path(str(caminho))))
+        except (OSError, ValueError, AttributeError, UnicodeDecodeError):
+            recusados += 1
+    return trabalhos, recusados

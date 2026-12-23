@@ -10,7 +10,8 @@ import pathlib
 PASTA = pathlib.Path(__file__).parent
 VAR = PASTA / "variantes"
 NAVY, AZUL, AZUL_ICONE = "#142236", "#1766E8", "#3D8BFF"
-ESCALA = 0.84
+ESCALA = 0.90
+SUBIR = 8  # a base grossa da casa pesa embaixo: subir um pouco centra o desenho a olho
 CASA = ("M32.0 210.0L32.0 101.4Q32.0 95.4 37.2 92.4L122.8 43.0Q128.0 40.0 133.2 43.0L218.8 92.4Q224.0 95.4 224.0 101.4L224.0 131.0"
         "Q224.0 137.0 218.8 134.0L133.2 84.6Q128.0 81.6 122.8 84.6L73.2 113.2Q68.0 116.2 68.0 122.2L68.0 174.0Q68.0 180.0 74.0 180.0"
         "L218.0 180.0Q224.0 180.0 224.0 186.0L224.0 210.0Q224.0 216.0 218.0 216.0L38.0 216.0Q32.0 216.0 32.0 210.0Z")
@@ -18,10 +19,8 @@ PECA = ("M80.0 162.0L80.0 129.1Q80.0 123.1 85.2 120.1L122.8 98.4Q128.0 95.4 133.
         "L224.0 186.4Q224.0 192.4 218.8 189.4L133.2 140.0Q128.0 137.0 122.8 140.0L121.2 140.9Q116.0 143.9 116.0 149.9L116.0 162.0"
         "Q116.0 168.0 110.0 168.0L86.0 168.0Q80.0 168.0 80.0 162.0Z")
 
-# Luz de cima à esquerda: cada cor ganha um degradê curto (claro → base) e a casa projeta sombra suave no quadro.
+# Luz de cima à esquerda: cada cor da casa ganha um degradê curto (claro → base) e uma sombra leve no quadro.
 DEFS = f"""<defs>
-<linearGradient id="quadro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D3150"/><stop offset="1" stop-color="#0E1828"/></linearGradient>
-<linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
 <linearGradient id="azul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA2FF"/><stop offset="1" stop-color="#2468E0"/></linearGradient>
 <linearGradient id="azul_logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A86FF"/><stop offset="1" stop-color="#1257CF"/></linearGradient>
 <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22385A"/><stop offset="1" stop-color="#0F1B2D"/></linearGradient>
@@ -37,10 +36,10 @@ def desenho(casa, peca, sombra=""):
 
 
 def em_quadro(corpo, fundo):
+    # Quadro liso, como o ícone antigo e os outros da barra de tarefas: a luz fica só na casa.
     t = 128 - 128 * ESCALA
     return (f'<rect id="tile" width="256" height="256" rx="56" fill="{fundo}"/>'
-            + ('<rect width="256" height="256" rx="56" fill="url(#brilho)"/>' if fundo.startswith("url") else "")
-            + f'<g transform="translate({t:.1f} {t:.1f}) scale({ESCALA})">{corpo}</g>')
+            f'<g transform="translate({t:.1f} {t - SUBIR:.1f}) scale({ESCALA})">{corpo}</g>')
 
 
 def svg(corpo, largura=256, altura=256, viewbox="0 0 256 256", defs=True):
@@ -57,8 +56,8 @@ def horizontal(casa, peca, texto, sombra=""):
 
 VARIANTES = {
     # nome: (conteúdo, descrição)
-    "icone_contracto": (svg(em_quadro(desenho("url(#azul)", "url(#branco)", "sombra"), "url(#quadro)")), "ícone do app"),
-    "variantes/icone_casa_branca": (svg(em_quadro(desenho("url(#branco)", "url(#azul)", "sombra"), "url(#quadro)")), "ícone, casa branca"),
+    "icone_contracto": (svg(em_quadro(desenho("url(#azul)", "url(#branco)", "sombra_leve"), NAVY)), "ícone do app"),
+    "variantes/icone_casa_branca": (svg(em_quadro(desenho("url(#branco)", "url(#azul)", "sombra_leve"), NAVY)), "ícone, casa branca"),
     "variantes/icone_chapado": (svg(em_quadro(desenho(AZUL_ICONE, "#FFFFFF"), NAVY), defs=False), "ícone chapado (16–32 px)"),
     "variantes/icone_pb": (svg(em_quadro(desenho("#FFFFFF", "#FFFFFF"), "#000000"), defs=False), "ícone preto e branco"),
     "variantes/logo": (svg(desenho("url(#navy)", "url(#azul_logo)", "sombra_leve")), "logo, fundo claro"),

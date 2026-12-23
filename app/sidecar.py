@@ -17,6 +17,7 @@ processo pai (Tauri/Rust), que é o único a falar com ele:
     export_profile {"id", "cmd": "export_profile", "nome", "path"} -> {"result": {ok, nome|code}}
     shutdown    {"cmd": "shutdown"}
 - Segunda instância: responde `{"event": "already_running"}` e sai (mutex de `utils.instancia_unica`).
+- Argumentos: um `.contracto` (duplo clique) vai para a caixa de entrada do histórico antes de tudo.
 - EOF em stdin (pai encerrou) fecha o servidor e sai.
 
 O token trafega só por este pipe: nunca é gravado em log nem exposto à página.
@@ -83,10 +84,13 @@ def servir(server, entrada, saida):
             _responder(saida, id=comando.get("id"), ok=False, code=codigo)
 
 
-def main(entrada=None, saida=None):
+def main(entrada=None, saida=None, argumentos=None):
     from utils.instancia_unica import InstanciaJaEmExecucao, InstanciaUnica, focar_janela_existente
 
     saida = saida or sys.stdout
+    from services import historico
+    # Antes do mutex: aberto ou não, o app encontra o .contracto do duplo clique na caixa de entrada.
+    historico.enfileirar_aberturas(sys.argv[1:] if argumentos is None else argumentos)
     guarda = InstanciaUnica()
     try:
         guarda.adquirir()

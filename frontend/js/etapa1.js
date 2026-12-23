@@ -5,7 +5,7 @@
   const draft = {people: [{nome_completo:"",cpf:""}], globals:{data_assinatura:"",local_assinatura:""}};
   let catalog = [], selected = [], fields = [], maximum = 1, revision = 0, compositionRevision = 0;
   let ultimaComposicao = null;
-  let composing = false, composed = false, loaded = false, bound = false, issues = [], mode = "contrato";
+  let carregamento = null, composing = false, composed = false, loaded = false, bound = false, issues = [], mode = "contrato";
   let paginas = [], paginaAtual = 0, usarPaginacao = false, agrupamento = {}, obrigatorios = {feitos: 0, total: 0};
   const controls = [];
   const touched = new WeakMap(), touchedGlobals = new Set();
@@ -411,9 +411,6 @@
     setTimeout(()=>alvo.classList.remove("campo-destaque"),2200);
     window.ContractoUI.toast("Corrija o valor e clique em Gerar documentos para voltar à Conferência.","info");
   }
-  function targetForGlobal(e) {
-    return controls.find(c=>c.id===form().canonical(e.field)&&!c.wrap.hidden&&(!e.participant||e.participant===c.index+1||c.field.escopo==="global"))?.input || $(e.field.replaceAll("_","-"));
-  }
   async function selecionar(ids) {
     if(busy())return;
     const isSimple = mode === "simples";
@@ -703,6 +700,14 @@
     window.ContractoUI.mostrarTela("conferir");
   }
 
+  // Recentes e .contracto (recentes.js): trabalho novo já com estes perfis; depois, os dados salvos no rascunho.
+  async function comecarCom(nomeModo, ids) {
+    if(busy())return false;
+    marcarModo(nomeModo);window.ContractoEtapa2?.recomecar?.();window.ContractoUI.mostrarTela("inicio");zerarRascunho();renderProfilesList();
+    await selecionar(ids);return composed;
+  }
+  function restaurarRascunho(participantes) { Object.assign(draft,form().restaurar(participantes,fields));changed();render();sincronizarAssinatura(); }
+
   function preservarAtivo() {
     // Fase 0: espelha o legado (chk_preservar_dados): quando marcado, o reset
     // mantém pessoas + assinatura/destino; caso contrário, limpa tudo.
@@ -711,6 +716,7 @@
   }
 
   function lembrarModo(nome) { try { localStorage.setItem("contracto-modo", nome); } catch (_) {} }
+  function marcarModo(nome) { mode=nome;lembrarModo(nome);["simples","contrato","conversao"].forEach(n=>n===nome?$("modo-"+n)?.setAttribute("aria-current","page"):$("modo-"+n)?.removeAttribute("aria-current")); }
   // Limpa tudo que o formulário guarda (inclusive campos compartilhados de perfis como o ITBI) e os inputs fixos.
   function zerarRascunho(globaisMantidos = {}) {
     draft.people = [{ nome_completo: "", cpf: "" }];
@@ -837,9 +843,7 @@
     if(calBtn && dateInput) calBtn.addEventListener("click",()=>window.ContractoCalendario.abrir(dateInput,val=>{draft.globals.data_assinatura=val;changed();},calBtn));
     $("btn-pasta").addEventListener("click",async()=>{if(busy())return;try{const r=await window.ContractoAPI.selectOutput();if(r.cancelled)return;if(r.selection_id){draft.output_id=r.selection_id;$("pasta-saida").value=r.name || "Pasta selecionada";changed();}else window.ContractoUI.toast("Não foi possível selecionar a pasta.","error");}catch(_){window.ContractoUI.toast("Falha ao abrir o seletor.","error");}});
     ["simples","contrato"].forEach(name=>$("modo-"+name).addEventListener("click",()=>{
-      if(busy())return;mode=name;lembrarModo(name);
-      ["simples","contrato"].forEach(n=>{if(n===name)$("modo-"+n).setAttribute("aria-current","page");else $("modo-"+n).removeAttribute("aria-current");});
-      $("modo-conversao")?.removeAttribute("aria-current");
+      if(busy())return;marcarModo(name);
       window.ContractoUI.mostrarTela("inicio");
       selected=[];fields=[];composed=false;maximum=1;
       renderProfilesList();
@@ -856,12 +860,8 @@
     // Reabre no último modo usado (Conversão é restaurada por conversao.js).
     let salvo = null;
     try { salvo = localStorage.getItem("contracto-modo"); } catch (_) {}
-    if (salvo === "simples" && mode !== "simples") {
-      mode = "simples";
-      $("modo-contrato").removeAttribute("aria-current");
-      $("modo-simples").setAttribute("aria-current", "page");
-    }
-    carregar();
+    if (salvo === "simples") marcarModo("simples");
+    carregamento=carregar();
   }
 
   // Skeleton visível antes mesmo da ponte: evita o texto morto no arranque.
@@ -887,6 +887,7 @@
     carregarTelaPerfis:()=>window.ContractoPerfis.carregarTela(),
     pacoteProcesso,
     irParaCampo, participantesInfo, valorAtual, aplicarLeitura, desfazerLeitura,
+    comecarCom, restaurarRascunho, catalogo:async()=>{await carregamento;return catalog;},
     composto:()=>composed,
     modo:()=>mode,
     perfilIds:()=>[...selected],

@@ -42,6 +42,12 @@ function fields(){
  assert.equal(result[0].campos_dinamicos.endereco,'Rua A');assert.equal(result[1].campos_dinamicos.endereco,'Rua B');
  assert.equal(result[0].endereco,undefined);assert.equal(result[0].campos_dinamicos.segredo,'');
  assert.equal(result[1].campos_dinamicos.regime,'A');assert.equal(draft.people[0].segredo,'oculto');
+ // Reabrir (Recentes/.contracto): o inverso devolve cada valor ao dono certo, pessoa ou campo compartilhado.
+ const volta=f.restaurar(result,definitions);
+ assert.deepEqual(volta.people.map(p=>[p.nome_completo,p.endereco]),[['A','Rua A'],['B','Rua B']]);
+ assert.equal(volta.globals.regime,'A');assert.equal(volta.people[1].regime,undefined);assert.equal(volta.globals.local_assinatura,'QA');
+ const imovel=f.restaurar([{nome_completo:'A',campos_dinamicos:{imovel_cidade:'Granja',imovel:'Rua C'}}],[{id:'imovel',escopo:'global',tipo:'ENDERECO'}]);
+ assert.deepEqual(JSON.parse(JSON.stringify(imovel.globals)),{data_assinatura:'',local_assinatura:'',imovel_cidade:'Granja',imovel:'Rua C'},'partes do endereço compartilhado');
   assert.equal(f.cpfValid('529.982.247-25'),true);assert.equal(f.cpfValid('11111111111'),false);
   assert.equal(f.dateValid('31/02/2026'),false);assert.equal(f.dateValid('29/02/2024'),true);
   // Aliases legados if_field/formula + paginação por aba/agrupamento.
