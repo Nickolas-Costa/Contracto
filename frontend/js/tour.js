@@ -7,6 +7,7 @@
     ["#btn-adicionar", "Participantes", "Adicione compradores ou signatários; cada um tem o seu cartão de dados."],
     ["#pasta-saida", "Pasta de saída", "Defina onde salvar. Cada trabalho cria a sua própria subpasta."],
     ["#btn-gerar", "Gerar", "Libera quando não há campos pendentes. Depois você confere (Etapa 2) e recebe os documentos prontos (Etapa 3)."],
+    ["#btn-config-topo", "Histórico", "Cada trabalho guarda uma cópia dos dados digitados: um arquivo .contracto na pasta dos documentos e a lista dos últimos trabalhos no app. As duas coisas podem ser desligadas em Configurações › Sistema."],
     ["#btn-ajuda-topo", "Ajuda", "O guia completo está sempre aqui — ou aperte F1."]
   ];
   let balao = null, indice = 0, alvoAtual = null;

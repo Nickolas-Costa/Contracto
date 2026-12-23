@@ -1,6 +1,7 @@
 """Modelos do modo Simples adicionados na 5.9: geração ponta a ponta com dados sintéticos."""
 
 import json
+import os
 import sys
 import tempfile
 import time
@@ -17,7 +18,8 @@ from services.form_validation import preparar_participantes
 from services.generator_service import gerar_documentos, resolver_variavel
 from services.html_form_service import localizar_edge
 from services.mapping_engine import resolver_especificacao
-from utils import profile_manager
+from services import historico
+from utils import config_manager, profile_manager
 
 COMUM = {"data_assinatura": "08/06/2026", "local_assinatura": "CAMOCIM-CE"}
 
@@ -267,8 +269,11 @@ class TestDampHtml(unittest.TestCase):
                  "municipioUfUsufruto": "Viçosa do Ceará/CE",
                  "modalidade": "AQUISICAO_IMOVEL_CONCLUIDO", "valorModalidade": "150.000,00",
                  "enquadramento": "AQUISICAO_OU_CONSTRUCAO_A_VISTA", "fgtsFuturo": "NÃO", "utilizaContaFgts": "SIM"}
-        with tempfile.TemporaryDirectory() as tmp,                 patch.object(profile_manager, "_caminho_perfis", return_value=Path(tmp) / "nao_existe.json"):
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(profile_manager, "_caminho_perfis", return_value=Path(tmp) / "nao_existe.json"), \
+                patch.dict(os.environ, {"APPDATA": tmp, "LOCALAPPDATA": tmp}):
             profile_manager.invalidar_cache()
+            config_manager.invalidar_cache()
             saida = Path(tmp) / "saida"
             saida.mkdir()
             jobs = Jobs()
@@ -290,7 +295,12 @@ class TestDampHtml(unittest.TestCase):
             paginas = PdfReader(str(pdf)).pages
             textos = [p.extract_text() for p in paginas]
             texto = " ".join(textos)
-        self.assertEqual(nomes, ["MO 29300 (DAMP) JOSE.html", "MO 29300 (DAMP) JOSE.pdf", "logocaixagrayscale.png"])
+            historico_salvo = historico.listar()
+            dados_salvos = json.loads((saida / "Jose.contracto").read_text(encoding="utf-8"))
+        config_manager.invalidar_cache()
+        self.assertEqual(nomes, ["Jose.contracto", "MO 29300 (DAMP) JOSE.html", "MO 29300 (DAMP) JOSE.pdf", "logocaixagrayscale.png"])
+        self.assertEqual(dados_salvos["participantes"][0]["campos_dinamicos"]["valorModalidade"], "150.000,00")
+        self.assertEqual([h["pasta"] for h in historico_salvo], [str(saida)])
         self.assertEqual(len(paginas), 2, textos[-1][:600])  # escala de 85%: sem a 3ª página quase vazia, mesmo com FGTS
         for trecho in ("JOSE DE SOUSA", "529.982.247-25", "PARTICIPAÇÃO FINAL NOS AQUESTOS", "SOBRAL", "GRANJA",
                        "VIÇOSA DO CEARÁ", "R$ 150.000,00", "29.300 v042"):

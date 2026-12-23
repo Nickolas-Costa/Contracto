@@ -622,6 +622,10 @@
           if (fmt && typeof r.data.formato_saida === "string") fmt.value = r.data.formato_saida;
           const verif = document.getElementById("cfg-verificar-atualizacoes");
           if (verif) verif.checked = r.data.verificar_atualizacoes !== false;
+          for (const [id, chave] of [["cfg-salvar-contracto", "salvar_arquivo_contracto"], ["cfg-guardar-historico", "guardar_historico"]]) {
+            const caixa = document.getElementById(id);
+            if (caixa) caixa.checked = r.data[chave] !== false;
+          }
           window.ContractoMunicipios?.montar(document.getElementById("cfg-municipios"), r.data.municipios_itbi, r.data.municipios_itbi_padrao);
           window.ContractoPadroes?.montar(document.getElementById("cfg-padroes"), r.data.padroes_leitura);
           aplicarLargura(r.data.tamanho_quadros);
@@ -663,6 +667,10 @@
       if (fmt && fmt.value) payload.formato_saida = fmt.value;
       const verif = document.getElementById("cfg-verificar-atualizacoes");
       if (verif) payload.verificar_atualizacoes = verif.checked;
+      for (const [id, chave] of [["cfg-salvar-contracto", "salvar_arquivo_contracto"], ["cfg-guardar-historico", "guardar_historico"]]) {
+        const caixa = document.getElementById(id);
+        if (caixa) payload[chave] = caixa.checked;
+      }
       const mun = window.ContractoMunicipios?.ler(document.getElementById("cfg-municipios"));
       if (mun) { payload.municipios_itbi = mun.municipios; payload.municipios_itbi_padrao = mun.padrao; }
       if (window.ContractoPadroes) payload.padroes_leitura = window.ContractoPadroes.ler(document.getElementById("cfg-padroes"));
@@ -738,6 +746,22 @@
         baixa?.fechar();
         if (!i || !i.ok) toast(ERROS_ATUALIZACAO[i && i.code] || "Não foi possível atualizar. Confira a conexão com a internet.", "error", 8000);
       } }
+    ]);
+  }
+
+  function cfgApagarHistorico() {
+    const p = document.createElement("p");
+    p.textContent = "Apagar a lista dos últimos trabalhos guardada no app? Os documentos e os arquivos .contracto nas pastas continuam onde estão.";
+    abrirModal("Apagar histórico", p, [
+      { texto: "Cancelar", primario: false },
+      {
+        texto: "Apagar histórico", primario: true, aoClicar: async () => {
+          try {
+            const r = await window.ContractoAPI.clearHistory();
+            toast(r.status === 200 ? "Histórico apagado." : "Não foi possível apagar o histórico.", r.status === 200 ? "success" : "error");
+          } catch (_) { toast("Não foi possível apagar o histórico.", "error"); }
+        }
+      }
     ]);
   }
 
@@ -828,6 +852,11 @@
     if (restaurar && !restaurar.dataset.ligado) {
       restaurar.dataset.ligado = "1";
       restaurar.addEventListener("click", cfgRestaurar);
+    }
+    const apagarHist = document.getElementById("btn-apagar-historico");
+    if (apagarHist && !apagarHist.dataset.ligado) {
+      apagarHist.dataset.ligado = "1";
+      apagarHist.addEventListener("click", cfgApagarHistorico);
     }
     const atualizar = document.getElementById("btn-cfg-atualizar");
     if (atualizar && !atualizar.dataset.ligado) {

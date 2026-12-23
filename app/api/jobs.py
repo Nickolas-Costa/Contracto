@@ -314,11 +314,25 @@ class Jobs:
                              for path in result.arquivos_gerados})
             return result.arquivos_gerados
 
+        def guardar_dados():
+            # Na pasta escolhida (a do cliente), nunca na "(gerados)", que é apagada depois.
+            from services import historico
+            config = config_manager.carregar_config()
+            dados = historico.montar(request.profile_ids, profiles, request.participants)
+            try:
+                if config.get("salvar_arquivo_contracto", True):
+                    historico.gravar_arquivo(output, nome_pasta_processo(participants).removeprefix("Contrato "), dados)
+                if config.get("guardar_historico", True):
+                    historico.registrar(dados, output)
+            except OSError as exc:  # os documentos já estão na pasta: a cópia dos dados não derruba o trabalho
+                obter_logger("historico").warning("Cópia dos dados não gravada (%s).", type(exc).__name__)
+
         if any(p.modo_fluxo == "contrato" for p in profiles):
             # Geração no modo Contrato é intermediária: PDFs brutos para revisão.
             return self._submit(request.output_id, operation, "generate", request, metadata,
-                                folder_name=f"{nome_pasta_processo(participants)} (gerados)")
-        return self._submit(request.output_id, operation, "generate", request, metadata, inline=True)
+                                folder_name=f"{nome_pasta_processo(participants)} (gerados)", apos=guardar_dados)
+        return self._submit(request.output_id, operation, "generate", request, metadata, inline=True,
+                            apos=guardar_dados)
 
     def process(self, request):
         retry = self._request_retry("process", request)

@@ -28,6 +28,8 @@ _DEFAULTS = {
     "tamanho_quadros": "Médio",     # "Pequeno", "Médio", "Grande"
     "primeira_execucao": True,
     "verificar_atualizacoes": True,  # consulta o GitHub alguns segundos após abrir
+    "salvar_arquivo_contracto": True,  # cópia dos dados (.contracto) ao lado dos documentos gerados
+    "guardar_historico": True,         # lista dos últimos trabalhos na pasta de dados do app
     # Municípios do ITBI: prefeitura, comarca e texto da isenção (a lei é municipal).
     "municipios_itbi": [{
         "prefeitura": "CAMOCIM-CE", "comarca": "CAMOCIM-CE",

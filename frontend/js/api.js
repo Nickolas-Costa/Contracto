@@ -104,6 +104,10 @@
     return request("POST", "/api/v1/settings/restore", {});
   }
 
+  async function clearHistory() {
+    return request("DELETE", "/api/v1/history");
+  }
+
   async function getSettings() {
     return request("GET", "/api/v1/settings");
   }
@@ -169,6 +173,7 @@
     activateProfile,
     backupSystem,
     restoreSystem,
-    restoreSettings
+    restoreSettings,
+    clearHistory
   };
 })();

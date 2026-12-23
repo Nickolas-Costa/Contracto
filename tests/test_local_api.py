@@ -320,7 +320,7 @@ class TestLocalAPI(unittest.TestCase):
                          [p["name"] for p in generated["files"]])
         self.assertFalse(gerados.exists())
         self.assertFalse((self.output / "Contrato Pessoa").exists())
-        self.assertEqual([p.name for p in self.output.iterdir()], ["PDF-A"])
+        self.assertEqual(sorted(p.name for p in self.output.iterdir()), ["PDF-A", "Pessoa.contracto"])  # "(gerados)" some; a cópia dos dados fica
         # Segunda execução: colisão não sobrescreve (sufixo no arquivo).
         _, job2 = self.http("/api/v1/jobs/generate", self.payload)
         generated2 = self.wait_job(job2["job_id"])

@@ -309,6 +309,12 @@ def create_app(session):
             return {"status": "error", "message": "Falha ao executar reparo do sistema."}
         return {"status": "success" if resultado.sucesso else "warning", "message": resultado.titulo}
 
+    @app.delete("/api/v1/history")
+    def clear_history():
+        from services import historico
+        historico.limpar()
+        return {"status": "success"}
+
     @app.post("/api/v1/settings/restore")
     def restore_settings():
         from utils import config_manager
