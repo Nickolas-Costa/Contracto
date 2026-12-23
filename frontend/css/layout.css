@@ -241,8 +241,7 @@ html{scroll-padding-top:96px}
 #telas>section:not([hidden]){animation:entrar .28s cubic-bezier(.2,.7,.2,1)}
 .overlay:not([hidden]){animation:aparecer var(--motion-med) ease}
 .overlay:not([hidden]) .modal{animation:modal-entra .26s cubic-bezier(.2,.7,.2,1)}
-.toast{animation:toast-entra .26s cubic-bezier(.2,.7,.2,1);border-left:4px solid var(--c-info)}
-.toast.success{border-left-color:var(--c-success)}.toast.error{border-left-color:var(--c-error)}.toast.warning{border-left-color:var(--c-warning-badge)}
+.toast{animation:toast-entra .26s cubic-bezier(.2,.7,.2,1)}
 .toast .insignia{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;flex:none;font-size:12px;background:color-mix(in srgb,currentColor 16%,transparent)}
 .card{transition:box-shadow var(--motion-med) ease,border-color var(--motion-med) ease}
 .card:hover{box-shadow:var(--shadow-md)}
@@ -304,7 +303,7 @@ kbd{font:600 12px var(--font);padding:2px 8px;border:1px solid var(--c-control-b
 /* Blur em vários cartões deixava áreas sem repintar ao rolar (WebView2). */
 .card{backdrop-filter:none;-webkit-backdrop-filter:none}
 #toasts{top:92px;right:20px;gap:10px}
-.toast{--t:var(--c-info);align-items:center;gap:14px;padding:16px 20px;max-width:min(440px,calc(100vw - 40px));background:var(--c-surface-variant);color:var(--c-text);border:1px solid var(--t);border-left-width:6px;border-left-color:var(--t);font-size:15px;font-weight:600;line-height:1.4;box-shadow:var(--shadow-lg);backdrop-filter:none;-webkit-backdrop-filter:none}
+.toast{--t:var(--c-info);align-items:center;gap:14px;padding:16px 20px;max-width:min(440px,calc(100vw - 40px));background:color-mix(in srgb,var(--t) 10%,var(--c-surface-variant));color:var(--c-text);border:1px solid color-mix(in srgb,var(--t) 55%,transparent);font-size:15px;font-weight:600;line-height:1.4;box-shadow:var(--shadow-lg);backdrop-filter:none;-webkit-backdrop-filter:none}
 .toast.success{--t:var(--c-success)}.toast.error{--t:var(--c-error)}.toast.warning{--t:var(--c-warning-badge)}
 .toast .insignia,.toast.success .insignia,.toast.info .insignia,.toast.error .insignia,.toast.warning .insignia{width:28px;height:28px;font-size:16px;background:var(--t);color:var(--c-bg)}
 .field select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer;font-weight:500;background-color:var(--c-surface);background-image:linear-gradient(45deg,transparent 50%,var(--c-text-secondary) 50%),linear-gradient(135deg,var(--c-text-secondary) 50%,transparent 50%);background-position:calc(100% - 21px) 50%,calc(100% - 15px) 50%;background-size:6px 6px;background-repeat:no-repeat;transition:border-color .15s,box-shadow .15s}
@@ -385,7 +384,7 @@ body:has(#splash:not([hidden])) #app{visibility:hidden}
 /* Rodapé paginado: o botão principal (Próxima, ou Gerar na última página) fica sempre à direita. */
 #btn-pagina-proxima{order:2;max-width:340px}#btn-gerar.btn-primary{order:3}
 .pag-proxima-texto{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.conf-aviso{margin:0 0 14px;padding:10px 14px;border:1px solid var(--c-border);border-left:4px solid var(--c-warning-badge);border-radius:8px;background:var(--c-surface-variant);font-size:13px}
+.conf-aviso{margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--c-warning-badge) 45%,transparent);border-radius:8px;background:color-mix(in srgb,var(--c-warning-badge) 10%,var(--c-surface-variant));font-size:13px}
 /* Documentos do cliente (Simples/Contrato): zona de arrasto baixa e lista. */
 .dropzone-compacta{padding:20px 24px;gap:4px;margin-top:0}.dropzone-compacta .hint{max-width:70ch}
 .anexo-linha[data-estado="erro"] .hint{color:var(--c-error)}.anexo-linha .spinner{display:inline-block;vertical-align:-2px;margin-right:4px}

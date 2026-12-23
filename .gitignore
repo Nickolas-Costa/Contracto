@@ -231,3 +231,12 @@ src-tauri/gen/
 
 # Arquivo de pasta do Windows/OneDrive
 desktop.ini
+
+# Estudos de ícone, capturas e vídeos ficam só no disco; a logo oficial fica em docs/icone/ (gerar_logo.py e variantes/).
+docs/icone/rodada*/
+docs/icone/escolha/
+docs/icone/propostas/
+docs/prints/
+docs/video/
+docs/*.zip
+.playwright-mcp/

@@ -1,9 +1,15 @@
 # ADR 0038 — Ícone novo (em decisão) e artefatos fora do repositório
 
-- **Estado:** proposta. Ícone aguarda escolha do autor; limpeza de dezembro feita.
+- **Estado:** aceita. Ícone escolhido em 2026-12-22 (C3 da rodada 8, casa azul); limpeza de dezembro feita.
 - **Data:** 2026-12-06
 
 ## 1. Ícone
+
+**Decisão (2026-12-22):** C3 da rodada 8 com a casa azul no ícone, com luz e sombra. `docs/icone/gerar_logo.py` gera o
+ícone, o cabeçalho e as variantes (`docs/icone/variantes/`: sem quadro claro e negativa, horizontal com o nome, preto e
+branco, ícone com a casa branca e ícone chapado para 16–32 px); `python scripts/gerar_icone.py atual` aplica no app.
+Estudos (`rodada*/`, `escolha/`, `propostas/`), capturas e vídeos ficam só no disco (`.gitignore`). O texto abaixo é o
+registro de antes da escolha.
 
 O ícone atual (S3, "C" redondo plano) **fica como está** até o autor escolher. As propostas estão em
 `docs/icone/propostas/` e os estudos em `docs/icone/rodada*/`. `docs/icone/escolha/_comparativo_completo.png`
