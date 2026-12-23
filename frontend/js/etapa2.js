@@ -242,6 +242,8 @@
           prog?.atualizar("Processando…",job.total ? "Documento "+Math.min(feitos+1,job.total)+" de "+job.total : "",job.total ? 100*feitos/job.total : null);
         } else if(job.status==="completed"){
           const tipo = active.tipo;
+          // Contrato: a geração emenda na organização; avisa só no fim. Simples: a geração é o fim.
+          if(tipo!=="generate" || window.ContractoEtapa1?.modo()==="simples")api().notificarSeAusente?.(job.job_id);
           fecharProgresso();active=null;busy=false;
           if(tipo==="generate"){
             receberBase(job);
@@ -257,6 +259,7 @@
         } else if(job.status==="failed"){
           // job.error é {code,message}: usado como texto, derrubava o poll e prendia a tela em "Processando…".
           const msg=job.error?.message || "Ocorreu um erro no processamento.";
+          api().notificarSeAusente?.(job.job_id);
           fecharProgresso();active=null;busy=false;
           status("failed","Trabalho não concluído.",msg);
           ui().toast(msg, "error", 8000);

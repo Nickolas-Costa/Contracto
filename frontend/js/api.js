@@ -64,6 +64,11 @@
     return request("GET", "/api/v1/jobs/" + encodeURIComponent(jobId));
   }
 
+  // Notificação do Windows só com o app em segundo plano; com ele à frente, o próprio app já avisa.
+  function notificarSeAusente(jobId) {
+    if (jobId && !document.hasFocus()) request("POST", "/api/v1/jobs/" + encodeURIComponent(jobId) + "/notify", {}).catch(() => {});
+  }
+
   async function listJobs() {
     return request("GET", "/api/v1/jobs");
   }
@@ -143,6 +148,7 @@
     openFile,
     getFile,
     getJob,
+    notificarSeAusente,
     listJobs,
     getCapabilities,
     getSettings,

@@ -189,6 +189,7 @@
         } else if (job.status === "completed") {
           fecharProgresso();
           const id = active.job_id;
+          api().notificarSeAusente?.(id);
           active = null; // antes de desenhar: falha ao desenhar a lista não pode prender a tela em "Convertendo…"
           try { mostrarResultados(job); } catch (_) { ui().toast("Conversão concluída, mas a lista de arquivos não pôde ser exibida.", "warning"); }
           status("completed", "Conversão concluída.", "Arquivos salvos na pasta de destino.");
@@ -200,6 +201,7 @@
             { texto: "Concluir" }
           ]);
         } else if (job.status === "failed") {
+          api().notificarSeAusente?.(active.job_id);
           fecharProgresso();
           active = null;
           const msg = job.error?.message || "Ocorreu um erro na conversão.";

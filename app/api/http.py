@@ -263,6 +263,18 @@ def create_app(session):
     def cancel(job_id: str, request: EmptyInput):
         return session.jobs.cancel(job_id)
 
+    @app.post("/api/v1/jobs/{job_id}/notify")
+    def notify(job_id: str, request: EmptyInput):
+        # Texto montado aqui, sem nome de cliente: a notificação aparece também na tela de bloqueio.
+        from ports.notificacao import notificar
+        job = session.jobs.snapshot(job_id)
+        if job.status == "completed":
+            n = len(job.file_ids)
+            return {"ok": notificar("Trabalho concluído", f"{n} arquivo{'s' if n != 1 else ''} pronto{'s' if n != 1 else ''} na pasta de destino.")}
+        if job.status == "failed":
+            return {"ok": notificar("Trabalho não concluído", "Abra o Contracto para ver o motivo.")}
+        return {"ok": False}
+
     @app.get("/api/v1/settings")
     def get_settings():
         from utils import config_manager
