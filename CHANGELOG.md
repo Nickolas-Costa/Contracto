@@ -3,7 +3,7 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
-## [Não lançado]
+## [5.13.0] - 2026-12-23
 
 ### Novo
 - Leitor de documentos reconhece PDFs gerados pelo próprio Contracto e lê cada campo na posição dele (ADR 0042): Form Cliente, ITBI, FGTS, Isenção e Parentesco passam de 0–3 campos para quase todos.
