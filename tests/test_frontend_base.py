@@ -195,7 +195,7 @@ class TestFrontendBase(unittest.TestCase):
         toolbar = re.search(r"\n\.toolbar\{([^}]*)\}", css).group(1)
         self.assertIn("position:sticky", toolbar)
         z = int(re.search(r"z-index:(\d+)", toolbar).group(1))
-        for seletor in (r"\.calendario-overlay", r"#toasts", r"\.overlay"):
+        for seletor in (r"\.calendario-pop", r"#toasts", r"\.overlay"):
             self.assertLess(z, int(re.search(seletor + r"\{[^}]*z-index:(\d+)", css).group(1)), seletor)
         self.assertRegex(css, r"@media\(max-width:1100px\)\{\.toolbar\{[^}]*position:relative")
         # Visualizador: uma única regra de largura, sem valor fixo em px/vw.

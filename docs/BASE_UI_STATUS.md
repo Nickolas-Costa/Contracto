@@ -3,6 +3,15 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Em andamento (branch `feat/leitor-backup-calendario`):** leitura de formulários gerados (ADR 0042), calendário
+> colado ao campo com "Hoje", Perfis por categoria, popup "Começar do zero" sem tags. Planejado, nesta ordem:
+> 1. Arquivo de dados do trabalho salvo junto dos documentos (refazer com tudo preenchido) e histórico dos últimos
+>    trabalhos na interface; decidir o formato e desenhar a tela antes.
+> 2. DAMP em HTML no leitor (molde impresso com marcadores, ADR 0042).
+> 3. Navegação pelo teclado: calendário (setas, PageUp/PageDown, Home/End, Enter, Esc), seletor de formulários,
+>    paletas e menus ⋯ (padrão de grade e de menu do WAI-ARIA), atalhos globais (Ctrl+Enter gera, Alt+←/→ páginas).
+> 4. Logo: escolher entre as variações da rodada 11 (`docs/icone/rodada11`) e aplicar no app.
+>
 > **Atualização v5.12.2:** Parentesco com proponente como participante principal (e com o DAMP), DAMP HTML com
 > cabeçalho/rodapé do navegador, Isenção em texto corrido.
 >

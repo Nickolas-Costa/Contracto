@@ -46,6 +46,7 @@
     const cardsPerfis=()=>document.querySelectorAll('#lista-perfis .profile-item-card').length;
     await wait(()=>cardsPerfis()===2,'profile catalog shows detailed cards');
     assert(document.querySelectorAll('#lista-perfis .perfis-grupo').length===1 && $('perfis-grupo-formulario_simples').textContent.startsWith('Modo Simples'),'profiles grouped by mode (only non-empty groups)');
+    assert(document.querySelectorAll('#lista-perfis .perfis-subgrupo').length===1 && document.querySelector('#lista-perfis .perfis-subgrupo-titulo').hidden,'single category hides its subtitle');
     input('buscar-perfis','QA A');await wait(()=>cardsPerfis()===1,'profile catalog filters by name');
     input('buscar-perfis','inexistente');await wait(()=>!$('perfis-vazio').hidden,'profile catalog reports an empty search');
     input('buscar-perfis','');

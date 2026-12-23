@@ -141,7 +141,22 @@
       actionsGroup.append(btnEdt, menu);
 
       card.append(texto, actionsGroup);
-      grupos[modoDe(p)].append(card);
+      // Dentro do modo, as mesmas categorias do popup de formulários.
+      const categoria = p.categoria || p.category || "Meus modelos";
+      let sub = [...grupos[modoDe(p)].querySelectorAll(".perfis-subgrupo")].find(s => s.dataset.categoria === categoria);
+      if (!sub) {
+        sub = document.createElement("section");
+        sub.className = "perfis-subgrupo"; sub.dataset.categoria = categoria;
+        const t = document.createElement("h4"); t.className = "perfis-subgrupo-titulo"; t.textContent = categoria;
+        sub.append(t);
+        grupos[modoDe(p)].append(sub);
+      }
+      sub.append(card);
+    });
+    // Uma categoria só no modo: o título repetiria o do grupo.
+    container.querySelectorAll(".perfis-grupo").forEach(g => {
+      const subs = g.querySelectorAll(".perfis-subgrupo");
+      if (subs.length === 1) subs[0].querySelector(".perfis-subgrupo-titulo").hidden = true;
     });
   }
 

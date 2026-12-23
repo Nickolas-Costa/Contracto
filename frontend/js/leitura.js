@@ -187,7 +187,7 @@
     rotulo.htmlFor = valor.id;
     valor.addEventListener("input", () => { esc.valor = valor.value; });
     valor.addEventListener("focus", () => mostrarDocumento(i, e.pagina));
-    const origem = el("span", "hint", p.metodo === "acroform" ? "campo do formulário do PDF" : "pág. " + e.pagina + (p.metodo === "ocr" ? " (lida da imagem; confira)" : ""));
+    const origem = el("span", "hint", p.metodo === "acroform" ? "campo do formulário do PDF" : p.metodo === "formulario" ? "formulário gerado pelo Contracto" : "pág. " + e.pagina + (p.metodo === "ocr" ? " (lida da imagem; confira)" : ""));
     corpo.append(rotulo, valor, origem);
     if (e.aviso) corpo.append(el("span", "leitura-atual", e.aviso + " Confira antes de aplicar."));
     const atual = e1().valorAtual(alvoDe(p, k), p.campo_id);

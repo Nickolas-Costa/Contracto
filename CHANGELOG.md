@@ -3,6 +3,18 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [Não lançado]
+
+### Novo
+- Leitor de documentos reconhece PDFs gerados pelo próprio Contracto e lê cada campo na posição dele (ADR 0042): Form Cliente, ITBI, FGTS, Isenção e Parentesco passam de 0–3 campos para quase todos.
+
+### Alterado
+- Calendário abre colado ao campo (abaixo, ou acima se não couber), sem escurecer a tela, com setas no traço dos ícones e o botão "Hoje".
+- Perfis divididos pelas mesmas categorias do popup de formulários.
+
+### Corrigido
+- "Começar do zero" mostrava as tags `<p>` no texto; Cancelar vem primeiro.
+
 ## [5.12.2] - 2026-12-15
 
 ### Corrigido

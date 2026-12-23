@@ -834,7 +834,7 @@
     ["data_assinatura","local_assinatura"].forEach(id=>{const input=$(id.replaceAll("_","-"));input.addEventListener("input",e=>{let val=e.target.value;if(id==="data_assinatura")val=form().mascarar(input,e,form().mascaras.DATA);draft.globals[id]=val.trim();if(id==="local_assinatura"){try{localStorage.setItem("contracto-local-assinatura",val.trim());}catch(e){}}changed();});input.addEventListener("focus",()=>{input.dataset.anterior=input.value;});input.addEventListener("blur",()=>{touchedGlobals.add(id);atualizar();});});
     const calBtn=$("btn-calendario-data");
     const dateInput=$("data-assinatura");
-    if(calBtn && dateInput) calBtn.addEventListener("click",()=>window.ContractoCalendario.abrir(dateInput,val=>{draft.globals.data_assinatura=val;changed();}));
+    if(calBtn && dateInput) calBtn.addEventListener("click",()=>window.ContractoCalendario.abrir(dateInput,val=>{draft.globals.data_assinatura=val;changed();},calBtn));
     $("btn-pasta").addEventListener("click",async()=>{if(busy())return;try{const r=await window.ContractoAPI.selectOutput();if(r.cancelled)return;if(r.selection_id){draft.output_id=r.selection_id;$("pasta-saida").value=r.name || "Pasta selecionada";changed();}else window.ContractoUI.toast("Não foi possível selecionar a pasta.","error");}catch(_){window.ContractoUI.toast("Falha ao abrir o seletor.","error");}});
     ["simples","contrato"].forEach(name=>$("modo-"+name).addEventListener("click",()=>{
       if(busy())return;mode=name;lembrarModo(name);

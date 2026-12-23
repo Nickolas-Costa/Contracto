@@ -46,6 +46,7 @@ class Leitura:
     paginas: list[str] = field(default_factory=list)
     campos: dict[str, str] = field(default_factory=dict)  # AcroForm: nome do campo → valor
     ocr: list[int] = field(default_factory=list)  # páginas (1, 2...) lidas pelo OCR, sem camada de texto
+    formulario: list[dict] = field(default_factory=list)  # PDF gerado pelo Contracto: {campo, valor, pessoa} (leitura_formulario)
 
 
 @dataclass
@@ -676,8 +677,29 @@ def _diretos(leitura: Leitura, perfil, papel: str) -> dict[str, dict]:
                 continue
             prefixo, campo_id = origem.split(".", 1)
             if prefixo == escopo and nome_pdf in leitura.campos and campo_id not in resultado:
-                resultado[campo_id] = {"valor": leitura.campos[nome_pdf], "pagina": 0, "trecho": nome_pdf, "confianca": 0.95, "metodo": "acroform"}
+                resultado[campo_id] = [{"valor": leitura.campos[nome_pdf], "pagina": 0, "trecho": nome_pdf, "confianca": 0.95, "metodo": "acroform"}]
+    # Formulário reconhecido: o mesmo id de campo vale em qualquer perfil; a pessoa 1, 2... vira a ordem dos participantes.
+    for item in sorted(leitura.formulario, key=lambda i: _ordem_pessoa(leitura, i)):
+        resultado.setdefault(item["campo"], []).append({"valor": item["valor"], "pagina": 1, "trecho": item["formulario"], "confianca": 0.97,
+                                                        "metodo": "formulario", "posicao": _ordem_pessoa(leitura, item)})
     return resultado
+
+
+def _ordem_pessoa(leitura: Leitura, item: dict) -> int:
+    """Participantes numerados (1, 2...) na ordem deles; a pessoa sem número (dono do documento) vem depois deles,
+    pois no documento por dependente o participante 1 é o proponente e o dono é o parente."""
+    numerados = any(i["pessoa"] for i in leitura.formulario if i["campo"] == item["campo"])
+    return -100 + (item["pessoa"] or (9 if numerados else 0))
+
+
+def leitura_semanticas(leitura: Leitura) -> dict[str, str]:
+    """Semântica dos campos lidos de um formulário reconhecido, pelo id (o mesmo critério dos perfis)."""
+    from types import SimpleNamespace
+    return {i["campo"]: semantica_do_campo(SimpleNamespace(id=i["campo"], rotulo="", tipo=_TIPO_POR_ID.get(i["campo"], "TEXTO"), semantica=""))
+            for i in leitura.formulario}
+
+
+_TIPO_POR_ID = {"cpf": "CPF", "nome_completo": "TEXTO", "email": "EMAIL", "telefone": "TELEFONE"}
 
 
 def _chave_opcao(texto: str) -> str:
@@ -696,13 +718,15 @@ def propor(leitura: Leitura, perfil, papel: str, regras_usuario=None) -> list[di
             c.metodo = "ocr"
             c.confianca = round(c.confianca * 0.9, 2)  # leitura de imagem erra letras: o que cai abaixo de 0,8 vem desmarcado
     diretos = _diretos(leitura, perfil, papel)
+    tipos = {campo: SEMANTICA_TIPOS.get(sem, ("",))[0] for campo, sem in leitura_semanticas(leitura).items()}
+    candidatos += [Candidato(tipos[i["campo"]], i["valor"], 1, i["formulario"], 0.96, "formulario", posicao=_ordem_pessoa(leitura, i))
+                   for i in leitura.formulario if tipos.get(i["campo"])]
     grupo = "comprador" if papel == "participante" else "vendedor"
     pessoas = 1 + max((c.pessoa for c in candidatos if c.grupo == grupo and c.pessoa >= 0), default=-1)
     propostas = []
     for campo_id, rotulo, tipo, escopo, semantica, opcoes_campo in _campos_do_papel(perfil.campos_entrada, papel):
         opcoes = []
-        if campo_id in diretos:
-            opcoes.append(diretos[campo_id])
+        opcoes.extend(diretos.get(campo_id, []))
         for rank, kind in enumerate(SEMANTICA_TIPOS.get(semantica, ())):
             todos = [c for c in candidatos if c.tipo == kind]
             da_clausula = [c for c in todos if c.grupo == grupo]

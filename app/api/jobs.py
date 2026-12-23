@@ -21,7 +21,7 @@ from services.process_folder_service import criar_estrutura_pastas
 from utils import config_manager
 from utils.cpf_validator import validar_cpf
 from utils.filename_utils import nome_pasta_processo
-from utils.logger import contexto_log_api
+from utils.logger import contexto_log_api, obter_logger
 from utils import profile_manager
 from utils.profile_manager import PARTES_ENDERECO, carregar_perfis
 from utils.resource_path import modelo_configurado, versoes_do_modelo
@@ -409,8 +409,9 @@ class Jobs:
 
     def extract(self, request):
         """Sugestões de preenchimento lidas dos PDFs; nada é gravado e os valores não vão para log."""
-        from services import pdf_extraction
+        from services import leitura_formulario, pdf_extraction
         profiles = self._profiles(request.profile_ids)
+        catalogo = carregar_perfis()
         combinado = combinar_perfis(profiles)
         if combinado.erros or combinado.perfil is None:
             raise ApiError("incompatible_profiles", "Perfis com campos incompatíveis", 409)
@@ -421,6 +422,11 @@ class Jobs:
             item = {"file_id": key, "nome": caminho.name, "paginas": 0, "erro": None, "participante": [], "compartilhado": []}
             try:
                 leitura = pdf_extraction.ler_pdf(caminho, forcar_ocr=request.ocr)
+                if not leitura.campos and not leitura.ocr:
+                    try:  # PDF que o Contracto gerou: cada campo lido na posição dele no modelo
+                        leitura.formulario = leitura_formulario.reconhecer(caminho, catalogo)
+                    except Exception as exc:  # leitura extra: se falhar, sobra a leitura do texto (sem nome do arquivo no log)
+                        obter_logger("leitura").warning("Reconhecimento de formulário falhou (%s).", type(exc).__name__)
                 item.update(paginas=len(leitura.paginas),
                             participante=pdf_extraction.propor(leitura, combinado.perfil, "participante", regras),
                             compartilhado=pdf_extraction.propor(leitura, combinado.perfil, "compartilhado", regras))

@@ -56,3 +56,4 @@ por que e como. Números sequenciais com 4 dígitos, definidos sob demanda.
 | 0039 | Telas mais curtas: escolha de formulários, Configurações e Perfis | aceita (5.11.0) |
 | 0040 | Páginas compactas, navegação no rodapé e campos equivalentes | aceita (5.11.0) |
 | 0041 | Paletas 60/30/10, hierarquia visual e ícones | aceita (5.12.0) |
+| 0042 | Leitura de formulários gerados pelo Contracto | aceita (próxima versão) |
