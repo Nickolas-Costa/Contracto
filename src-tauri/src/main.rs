@@ -121,10 +121,22 @@ fn ler_evento(saida: &mut BufReader<ChildStdout>) -> Result<Value, String> {
     serde_json::from_str(&linha).map_err(|_| "O servidor local não respondeu.".to_string())
 }
 
+#[cfg(windows)]
+#[link(name = "user32")]
+extern "system" {
+    fn AllowSetForegroundWindow(processo: u32) -> i32;
+}
+
 /// Roda fora da thread da janela: a janela abre antes do sidecar ficar pronto e os comandos
 /// esperam o backend (`backend()`). O sidecar avisa `already_running` antes de carregar o
 /// servidor, então uma segunda instância sai sem nunca mostrar a janela.
 fn iniciar(app: &AppHandle) -> Result<(), String> {
+    // Duplo clique num .contracto com o app aberto: o Explorer dá a este processo o direito de trazer janelas
+    // para frente; o sidecar (filho) é quem foca a janela existente, então o direito passa adiante (ASFW_ANY).
+    #[cfg(windows)]
+    unsafe {
+        AllowSetForegroundWindow(u32::MAX);
+    }
     // O sidecar é uma pasta (PyInstaller onedir) em `resources`: sem extrair 60 MB a cada abertura.
     let exe = std::env::current_exe()
         .map_err(|e| e.to_string())?
