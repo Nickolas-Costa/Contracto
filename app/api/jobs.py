@@ -424,7 +424,8 @@ class Jobs:
                 leitura = pdf_extraction.ler_pdf(caminho, forcar_ocr=request.ocr)
                 if not leitura.campos and not leitura.ocr:
                     try:  # PDF que o Contracto gerou: cada campo lido na posição dele no modelo
-                        leitura.formulario = leitura_formulario.reconhecer(caminho, catalogo)
+                        leitura.formulario = (leitura_formulario.reconhecer(caminho, catalogo)
+                                              or leitura_formulario.ler_damp(leitura.paginas))
                     except Exception as exc:  # leitura extra: se falhar, sobra a leitura do texto (sem nome do arquivo no log)
                         obter_logger("leitura").warning("Reconhecimento de formulário falhou (%s).", type(exc).__name__)
                 item.update(paginas=len(leitura.paginas),

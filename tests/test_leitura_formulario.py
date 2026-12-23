@@ -105,5 +105,70 @@ class TestPdfGeradoVolta(unittest.TestCase):
             self.assertEqual(lf.reconhecer(caminho, self.perfis), [])
 
 
+# Texto que o Edge imprime do DAMP v042 (trechos com dados; nomes e números sintéticos).
+DAMP_CASADO = """Sou, ANA MARIA DE SOUSA, nascido(a) em 15/03/1985, CPF nº 529.982.247-25 , PIS/PASEP nº 120.56412.54-7 , declaro sob as penas da Lei,
+que:
+1 - ESTADO CIVIL
+Sou CASADO(A)
+Sob regime de COMUNHÃO PARCIAL DE BENS desde 20/05/2010.
+2 - SITUAÇÃO OCUPACIONAL
+Sou PROFESSORA e exerço minha ocupação principal no município de SOBRAL / CE .
+3 - RESIDÊNCIA
+Resido em: CAMOCIM/ CE há 7 anos e 4 meses e:
+POSSUO IMÓVEL EM GRANJA/ CE .
+4 - DECLARAÇÃO DE IMPOSTO DE RENDA
+A Declaração do Imposto de Renda entregue à CAIXA é cópia fiel à última declaração apresentada à Receita Federal ano base 2025,
+exercício 2026.
+5 - IMÓVEL OBJETO DO FINANCIAMENTO
+O imóvel objeto da aquisição/construção está localizado à
+RUA DAS FLORES, 12, CENTRO
+CAMOCIM/CE
+6 - USUFRUTO
+RENUNCIEI À CONDIÇÃO DE USUFRUTUÁRIO DE IMÓVEL, REGISTRADA NO RI NO MUNICIPÍO BARROQUINHA/ CE .
+7 - MODALIDADE
+Aquisição Imóvel Concluído - Venda e Compra: R$ 45.678,90
+8 - ENQUADRAMENTO
+CARTA DE CRÉDITO FGTS – CCFGTS/PMCMV OU CCFGTS-OPERAÇÕES ESPECIAIS
+Possuo 36 meses³ de trabalho sob o regime do FGTS:
+SIM
+Já fui beneficiado com desconto/subsídio concedido pelo FGTS (exceto para Aquisição de Material de Construção – AMC):
+NÃO
+Operação com cessão de direitos creditórios do FGTS Futuro?
+SIM
+Operação com utilização de Conta(s) Vinculada(s) do FGTS?
+NÃO
+decorrente do crédito concedido, com a conseqüente cobrança administrativa/judicial.
+CAMOCIM-CE , 08 de JUNHO de 2026
+Local/Data
+29.300 v042"""
+
+
+class TestDampHtml(unittest.TestCase):
+    def test_estrutura_do_29300_volta_a_todos_os_campos(self):
+        perfil = next(p for p in perfis_do_app() if p.identificador == "inicial_01")
+        leitura = ex.Leitura(paginas=[DAMP_CASADO])
+        leitura.formulario = lf.ler_damp(leitura.paginas)
+        p = {i["campo_id"]: i["valor"] for i in ex.propor(leitura, perfil, "participante")}
+        esperado = {"nome_completo": "ANA MARIA DE SOUSA", "dataNascimento": "15/03/1985", "estadoCivil": "CASADO(A)",
+                    "regimeCasamento": "COMUNHÃO PARCIAL DE BENS", "dataCasamentoOuUniaoEstavel": "20/05/2010",
+                    "situacaoOcupacional": "ATIVO", "profissaoMaiorRendimento": "PROFESSORA", "municipioUfOcupacaoPrincipal": "SOBRAL-CE",
+                    "municipioUfResidencia": "CAMOCIM-CE", "tempoResidenciaAnos": "7", "tempoResidenciaMeses": "4", "possuiImovel": "SIM",
+                    "municipioUfImovelPossuido": "GRANJA-CE", "situacaoImpostoRenda": "DECLARACAO_ENTREGUE", "irAnoBase": "2025",
+                    "enderecoImovelFinanciado": "RUA DAS FLORES, 12, CENTRO", "usufruto": "RENUNCIEI_AO_USUFRUTO",
+                    "modalidade": "AQUISICAO_IMOVEL_CONCLUIDO", "valorModalidade": "45.678,90",
+                    "enquadramento": "CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS", "jaRecebeuSubsidio": "NÃO", "utilizaContaFgts": "NÃO",
+                    "data_assinatura": "08/06/2026", "local_assinatura": "CAMOCIM-CE"}
+        self.assertEqual({k: p.get(k) for k in esperado}, esperado)
+
+    def test_zero_meses_e_dado_e_exemplo_nao(self):
+        texto = DAMP_CASADO.replace("há 7 anos e 4 meses", "há 2 anos e 0 meses").replace("SOBRAL / CE", "MUNICIPIO/UF")
+        lidos = {i["campo"]: i["valor"] for i in lf.ler_damp([texto])}
+        self.assertEqual(lidos["tempoResidenciaMeses"], "0")
+        self.assertNotIn("municipioUfOcupacaoPrincipal", lidos)
+
+    def test_outro_documento_nao_e_damp(self):
+        self.assertEqual(lf.ler_damp(["Contrato de compra e venda. Sou, FULANO, nascido(a) em 01/01/1990"]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

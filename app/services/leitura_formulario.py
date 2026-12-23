@@ -193,3 +193,113 @@ def reconhecer(caminho: Path, perfis) -> list[dict]:
             achados.setdefault((pessoa, base), data)
     return [{"campo": c, "valor": _data_por_extenso(v), "pessoa": p, "formulario": formulario.nome}
             for (p, c), v in achados.items() if "." not in c]
+
+
+# --- DAMP 29300 em HTML: o Edge imprime texto corrido; cada seção tem frase fixa em volta do dado -------------------
+
+_MODALIDADES = (("TERRENO PROPRIO", "CONSTRUCAO_EM_TERRENO_PROPRIO"), ("TERRENO E CONSTRUCAO", "AQUISICAO_TERRENO_E_CONSTRUCAO"),
+                ("EM CONSTRUCAO", "AQUISICAO_IMOVEL_EM_CONSTRUCAO"), ("CONCLUIDO", "AQUISICAO_IMOVEL_CONCLUIDO"),
+                ("REFORMA", "CCFGTS_REFORMA_OU_AMPLIACAO"), ("AMPLIACAO", "CCFGTS_REFORMA_OU_AMPLIACAO"), ("CONCLUSAO", "CCFGTS_CONCLUSAO"))
+_ENQUADRAMENTOS = (("MATERIAL DE CONSTRUCAO", "AQUISICAO_MATERIAL_CONSTRUCAO_AMC"), ("CCFGTS", "CCFGTS_PMCMV_OU_OPERACOES_ESPECIAIS"),
+                   ("COTISTA", "PRO_COTISTA"), ("CONJUGE", "SBPE_CONJUGE_OU_COMPANHEIRO"), ("COMPANHEIRO", "SBPE_CONJUGE_OU_COMPANHEIRO"),
+                   ("SBPE", "SBPE_COM_USO_DO_FGTS"), ("VISTA", "AQUISICAO_OU_CONSTRUCAO_A_VISTA"))
+
+
+# Campo vazio no HTML imprime o exemplo do próprio formulário: não é dado.
+_EXEMPLO = re.compile(r"0{2,}(?:/0{2,})*|MUNIC[IÍ]PIO|CIDADE|UF|PIS/PASEP|PROFISS[ÃA]O DE MAIOR RENDIMENTO.*", re.IGNORECASE)
+
+
+def _por_palavra(texto: str, tabela) -> str:
+    plano = remover_acentos(texto).upper()
+    return next((codigo for chave, codigo in tabela if chave in plano), "")
+
+
+def ler_damp(paginas: list[str]) -> list[dict]:
+    """Campos do perfil "MO 29300 (DAMP)" lidos do PDF que o Edge imprime do HTML v042; vazio se não for esse documento."""
+    linhas = [" ".join(l.split()) for p in paginas for l in p.splitlines() if l.strip()]
+    texto = " ".join(linhas)
+    if "29.300 v0" not in texto or "ESTADO CIVIL" not in texto:
+        return []
+    achados: dict[str, str] = {}
+
+    def pegar(padrao, *campos, transformar=None):
+        m = re.search(padrao, texto, re.IGNORECASE)
+        if m:
+            if any(v and _EXEMPLO.fullmatch(v.strip()) for v in m.groups()):
+                return None  # trecho com exemplo do formulário: a seção não foi preenchida
+            for campo, valor in zip(campos, m.groups()):
+                valor = (transformar or str)(valor.strip()) if valor else ""
+                if valor:
+                    achados.setdefault(campo, valor)
+        return m
+
+    def uma_so(*padroes):
+        """Seção com alternativas: só vale se exatamente uma aparece (vazia, o HTML mostra todas)."""
+        presentes = [i for i, p in enumerate(padroes) if re.search(p, texto, re.IGNORECASE)]
+        return presentes[0] if len(presentes) == 1 else None
+
+    identidade = re.search(r"Sou, (.+?)\s*, nascido\(a\) em\s*(\S*)\s*, CPF nº\s*(\S*)\s*, PIS/PASEP nº\s*(\S*)\s*,", texto)
+    if identidade:
+        for campo, valor in zip(("nome_completo", "dataNascimento", "cpf", "pisPasep"), identidade.groups()):
+            if valor and not _EXEMPLO.fullmatch(valor) and (campo == "nome_completo" or re.search(r"\d[1-9]|[1-9]\d", valor)):
+                achados[campo] = valor
+    m = re.search(r"1 - ESTADO CIVIL Sou (.+?) (?:Sob regime|Mantenho|N[ÃA]O mantenho|2 - SITUA)", texto, re.IGNORECASE)
+    if m:  # o HTML junta divorciado e separado numa opção só; fica a primeira
+        civil = m.group(1).split("/")[0].strip()
+        achados["estadoCivil"] = "VIÚVO(A)" if remover_acentos(civil).upper().startswith("VIUV") else civil.upper()
+    pegar(r"Sob regime de (.+?) desde (\d{2}/\d{2}/\d{4})", "regimeCasamento", "dataCasamentoOuUniaoEstavel", transformar=str.upper)
+    if pegar(r"Mantenho uni[ãa]o est[áa]vel desde (\d{2}/\d{2}/\d{4})", "dataCasamentoOuUniaoEstavel"):
+        achados["mantemUniaoEstavel"] = "SIM"
+    elif re.search(r"N[ÃA]O mantenho uni[ãa]o est[áa]vel", texto, re.IGNORECASE):
+        achados["mantemUniaoEstavel"] = "NÃO"
+    if pegar(r"2 - SITUA\S* OCUPACIONAL Sou (.+?) e exer[çc]o minha ocupa[çc][ãa]o principal no munic[íi]pio de (.+?)\s*/\s*([A-Z]{2})\s*\.", "profissaoMaiorRendimento", "_mun", "_uf"):
+        achados["situacaoOcupacional"] = "ATIVO"
+        achados["municipioUfOcupacaoPrincipal"] = f'{achados.pop("_mun")}-{achados.pop("_uf")}'
+    else:
+        situacao = uma_so(r"Estou desempregad", r"Sou aposentad|pensionista\.")
+        if situacao is not None:
+            achados["situacaoOcupacional"] = ("DESEMPREGADO", "APOSENTADO_OU_PENSIONISTA")[situacao]
+    if pegar(r"Resido em: (.+?)\s*/\s*([A-Z]{2}) h[áa] (\d+) anos e (\d+) meses", "_mun", "_uf", "tempoResidenciaAnos", "tempoResidenciaMeses"):
+        achados["municipioUfResidencia"] = f'{achados.pop("_mun")}-{achados.pop("_uf")}'
+    imovel = uma_so(r"(?<!N[ÃA]O )POSSUO IM[ÓO]VEL EM", r"N[ÃA]O POSSUO IM[ÓO]VEL")
+    if imovel == 0 and pegar(r"POSSUO IM[ÓO]VEL EM (.+?)\s*/\s*([A-Z]{2})", "_mun", "_uf"):
+        achados["possuiImovel"] = "SIM"
+        achados["municipioUfImovelPossuido"] = f'{achados.pop("_mun")}-{achados.pop("_uf")}'
+    elif imovel == 1:
+        achados["possuiImovel"] = "NÃO"
+    ir = uma_so(r"isento\(a\) da Declara[çc][ãa]o do IR", r"Receita Federal ano base")
+    if ir == 0 and pegar(r"isento\(a\) da Declara[çc][ãa]o do IR ano base (\d{4}), exerc[íi]cio (\d{4})", "irAnoBase", "irExercicio"):
+        achados["situacaoImpostoRenda"] = "ISENTO"
+    elif ir == 1 and pegar(r"Receita Federal ano base (\d{4}),\s*exerc[íi]cio (\d{4})", "irAnoBase", "irExercicio"):
+        achados["situacaoImpostoRenda"] = "DECLARACAO_ENTREGUE"
+    # Imóvel: o endereço e o "MUNICÍPIO/UF" vêm cada um numa linha, logo depois da frase fixa.
+    for i, linha in enumerate(linhas):
+        if linha.endswith("está localizado à") and i + 2 < len(linhas):
+            achados["enderecoImovelFinanciado"] = linhas[i + 1]
+            mun = re.fullmatch(r"(.+?)\s*/\s*([A-Z]{2})", linhas[i + 2])
+            if mun:
+                achados["municipioUfImovelFinanciado"] = f"{mun.group(1)}-{mun.group(2)}"
+        if linha.startswith("7 - MODALIDADE") and i + 1 < len(linhas):
+            achados["modalidade"] = _por_palavra(linhas[i + 1], _MODALIDADES)
+            valor = re.search(r"R\$\s*([\d.]+,\d{2})", linhas[i + 1])
+            if valor:
+                achados["valorModalidade"] = valor.group(1)
+        if linha.startswith("8 - ENQUADRAMENTO") and i + 1 < len(linhas):
+            achados["enquadramento"] = _por_palavra(linhas[i + 1], _ENQUADRAMENTOS)
+    if pegar(r"RENUNCIEI [ÀA] CONDI[ÇC][ÃA]O DE USUFRUTU[ÁA]RIO.*?MUNICIP[ÍI]O (.+?)\s*/\s*([A-Z]{2})", "_mun", "_uf"):
+        achados["usufruto"] = "RENUNCIEI_AO_USUFRUTO"
+        achados["municipioUfUsufruto"] = f'{achados.pop("_mun")}-{achados.pop("_uf")}'
+    elif re.search(r"N[ÃA]O SOU USUFRUTU[ÁA]RIO", texto):
+        achados["usufruto"] = "NAO_SOU_USUFRUTUARIO"
+    sim_nao = r"(SIM|N[ÃA]O)\b"
+    pegar(r"Possuo 36 meses\S* de trabalho sob o regime do FGTS: " + sim_nao, "possui36MesesFgts")
+    pegar(r"J[áa] fui beneficiado com desconto/subs[íi]dio.*?AMC\): " + sim_nao, "jaRecebeuSubsidio")
+    pegar(r"FGTS Futuro\? " + sim_nao, "fgtsFuturo")
+    pegar(r"Conta\(s\) Vinculada\(s\) do FGTS\? " + sim_nao, "utilizaContaFgts")
+    local = re.search(r"([^,]+?)\s*,\s*(\d{1,2}) de (\w+) de (\d{4}) Local/Data", texto)
+    if local:
+        achados["local_assinatura"] = local.group(1).split(". ")[-1].strip()
+        achados["data_assinatura"] = _data(local.group(2), local.group(3), local.group(4))
+    sim_nao_valor = {"NAO": "NÃO"}
+    return [{"campo": c, "valor": sim_nao_valor.get(remover_acentos(v).upper(), v), "pessoa": 0, "formulario": "MO 29300 (DAMP)"}
+            for c, v in achados.items() if v and not c.startswith("_")]

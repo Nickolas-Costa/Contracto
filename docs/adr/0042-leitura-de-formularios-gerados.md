@@ -29,11 +29,18 @@ Parentesco 0/8, DAMP em HTML 2/32.
 Nada é gravado; o nome do arquivo não vai para o log; se o reconhecimento falhar, sobra a leitura do texto.
 Medido depois: Form Cliente 6/9, ITBI 19/26, FGTS 6/8, Isenção 8/8, Parentesco 7/8.
 
+5. **DAMP 29300 em HTML** (`ler_damp`): o Edge imprime texto corrido, sem posição de campo; cada seção do 29300 tem
+   frase fixa em volta do dado ("Sou, …, nascido(a) em …", "Resido em: … há … anos", "POSSUO IMÓVEL EM …"), e o
+   leitor usa essas frases. Campo vazio imprime o exemplo do formulário ("00/00/0000", "MUNICIPIO/UF"), que é
+   descartado; seção com mais de uma alternativa impressa (vazia) não escolhe nenhuma. Medido: 31/31 (casado) e
+   25/25 (solteiro), antes 2/32.
+6. **Rodapé do HTML impresso:** a página é impressa da pasta de destino, com o nome do PDF (sem HTML editável ela é
+   apagada logo depois), para o rodapé mostrar o local real e não a pasta temporária com o nome do usuário. Se já
+   houver um arquivo com esse nome, imprime da pasta temporária (nada é sobrescrito nem apagado).
+
 ## Limitações
 
-- **DAMP em HTML (o padrão do MO 29300) continua de fora:** o Edge imprime texto corrido sem posições de campo.
-  Próximo passo planejado: imprimir o modelo HTML uma vez com marcadores no lugar dos valores e usar o texto resultante
-  como molde (o mesmo do item 3), guardado em cache.
+- `ler_damp` vale para o texto da versão v042; outra versão do HTML precisa conferir as frases.
 - Valor maior que a caixa do campo é cortado na leitura (a impressão já transborda o campo); marcas desenhadas como
   figura, não texto, não são lidas.
 - Página lida por OCR não tem posição de letra: fica com a leitura do texto.

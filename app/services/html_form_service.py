@@ -106,8 +106,13 @@ def preencher_html(modelo: Path, valores: dict[str, str], saida_pdf: Path, html_
     conteudo = html_preenchido(modelo, valores)
     with tempfile.TemporaryDirectory(prefix="Contracto_tmp_html_") as tmp:
         pasta = Path(tmp)
-        pagina = pasta / "pagina" / modelo.name
-        copiar_com_recursos(modelo, conteudo, pagina)
+        # O rodapé impresso mostra o local da página: ela fica na pasta de destino, com o nome do PDF. Sem HTML editável
+        # ela é provisória e sai depois; se já houver um arquivo com esse nome, imprime da pasta temporária (nada é apagado).
+        pagina = html_editavel if html_editavel is not None else saida_pdf.with_suffix(".html")
+        provisoria = html_editavel is None
+        if provisoria and pagina.exists():
+            pagina = pasta / "pagina" / modelo.name
+        gravados = copiar_com_recursos(modelo, conteudo, pagina)
         temporario = pasta / "saida.pdf"
         comando = [str(edge), "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
                    # Cabeçalho/rodapé do navegador ligados (data e hora da emissão, local e nº de página), como na
@@ -119,8 +124,12 @@ def preencher_html(modelo: Path, valores: dict[str, str], saida_pdf: Path, html_
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise HtmlFormError(f"O Microsoft Edge não respondeu ao gerar '{modelo.name}' ({exc}). {_REPARAR}") from exc
+        finally:
+            if provisoria:
+                for arquivo in gravados:
+                    arquivo.unlink(missing_ok=True)
         if not temporario.exists() or temporario.stat().st_size == 0:
             raise HtmlFormError(f"O Microsoft Edge não gerou o PDF de '{modelo.name}'. {_REPARAR}")
         saida_pdf.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(temporario), saida_pdf)
-    return copiar_com_recursos(modelo, conteudo, html_editavel) if html_editavel is not None else []
+    return gravados if not provisoria else []

@@ -233,6 +233,28 @@ class TestTrocaDeModelo(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32" and localizar_edge(), "Formulário HTML precisa do Microsoft Edge (Windows).")
 class TestDampHtml(unittest.TestCase):
+    def test_rodape_mostra_a_pasta_de_destino_e_o_leitor_le_de_volta(self):
+        from services.html_form_service import preencher_html
+        from services.generator_service import obter_mapeamento_formulario, resolver_caminho_formulario
+        from services import leitura_formulario, pdf_extraction
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(profile_manager, "_caminho_perfis", return_value=Path(tmp) / "nao_existe.json"):
+            profile_manager.invalidar_cache()
+            perfil = next(p for p in profile_manager.carregar_perfis(forcar_disco=True) if p.identificador == "inicial_01")
+            profile_manager.invalidar_cache()
+            formulario = perfil.formularios[0]
+            valores = {nome: {"#text_nome": "MARIA TESTE", "#text_cpf": "529.982.247-25"}.get(nome, "")
+                       for nome in obter_mapeamento_formulario(formulario)}
+            saida = Path(tmp) / "Pasta Destino"
+            pdf = saida / "DAMP MARIA.pdf"
+            self.assertEqual(preencher_html(resolver_caminho_formulario(formulario), valores, pdf), [])
+            self.assertEqual([a.name for a in saida.iterdir()], ["DAMP MARIA.pdf"])  # a página provisória saiu
+            paginas = pdf_extraction.ler_pdf(pdf).paginas
+        self.assertIn("Pasta%20Destino/DAMP%20MARIA.html", " ".join(paginas))
+        self.assertNotIn("Contracto_tmp_html_", " ".join(paginas))
+        lidos = {i["campo"]: i["valor"] for i in leitura_formulario.ler_damp(paginas)}
+        self.assertEqual((lidos.get("nome_completo"), lidos.get("cpf")), ("MARIA TESTE", "529.982.247-25"))
+
     def test_damp_v042_pela_fila_publica_pdf_e_html_editavel(self):
         from api.jobs import Jobs
         from api.models import GenerateInput
