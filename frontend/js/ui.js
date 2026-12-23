@@ -122,6 +122,15 @@
     ultimoFoco = null;
   }
 
+  // Texto do tempo restante mostrado ao lado da porcentagem; `seg` é a estimativa em segundos (> 0).
+  // Arredonda para não "tremer" a cada consulta (2 s).
+  function tempoRestante(seg) {
+    if (seg < 10) return "Quase pronto";
+    if (seg < 60) return "Cerca de " + Math.round(seg / 5) * 5 + " s restantes";
+    const min = Math.round(seg / 60);
+    return "Cerca de " + min + (min === 1 ? " minuto restante" : " minutos restantes");
+  }
+
   // Modal de carregamento (giratório + barra): só some por `fechar()` de quem o abriu. `aoCancelar` opcional
   // mostra o botão Cancelar. `atualizar(mensagem, detalhe, pct)`: pct numérico = barra medida; omitido = faixa deslizante.
   function abrirProgresso(titulo, opcoes) {
@@ -138,7 +147,15 @@
     barra.className = "progresso indeterminado";
     const preenchimento = document.createElement("div");
     barra.append(preenchimento);
-    corpo.append(roda, msg, det, barra);
+    barra.setAttribute("role", "progressbar");
+    const rotulo = document.createElement("div");
+    rotulo.className = "progresso-rotulo";
+    rotulo.hidden = true;
+    const pctEl = document.createElement("strong");
+    const etaEl = document.createElement("span");
+    rotulo.append(pctEl, etaEl);
+    let inicioMedido = null;
+    corpo.append(roda, msg, det, barra, rotulo);
     const aoCancelar = opcoes && opcoes.aoCancelar;
     abrirModal(titulo, corpo, aoCancelar ? [{ texto: "Cancelar", manter: true, aoClicar: (b) => { b.disabled = true; aoCancelar(); } }] : [],
       () => { bloqueado = false; progressoAtual = null; });
@@ -152,7 +169,16 @@
         det.textContent = detalhe || "";
         const medido = typeof pct === "number";
         barra.classList.toggle("indeterminado", !medido);
-        preenchimento.style.width = medido ? Math.max(0, Math.min(100, pct)) + "%" : "";
+        roda.hidden = rotulo.hidden = !medido;
+        if (!medido) { preenchimento.style.width = ""; barra.removeAttribute("aria-valuenow"); return; }
+        const p = Math.max(0, Math.min(100, Math.round(pct)));
+        preenchimento.style.width = p + "%";
+        barra.setAttribute("aria-valuenow", p);
+        pctEl.textContent = p + "%";
+        // Estimativa linear: o tempo gasto desde a primeira medição, projetado sobre o que falta.
+        inicioMedido ??= Date.now();
+        const gasto = (Date.now() - inicioMedido) / 1000;
+        etaEl.textContent = p > 0 && p < 100 && gasto >= 2 ? tempoRestante(gasto * (100 - p) / p) : "Calculando tempo restante…";
       },
       fechar() { if (progressoAtual === dono) fecharModal(); }
     };
@@ -279,13 +305,14 @@
     if (window.ContractoEtapa2?.ocupado?.()) return;
     abrirModal(
       "Começar do zero",
-      "<p>Todos os campos preenchidos e a lista deste trabalho serão apagados. Os arquivos já salvos continuam na pasta.</p>",
+      "Os campos preenchidos e a lista deste trabalho serão apagados. Os arquivos já salvos na pasta não são afetados.",
       [
-        { texto: "Apagar e recomeçar", aoClicar: () => {
+        // DESIGN.md §7: a opção segura vem primeiro e recebe o foco.
+        { texto: "Cancelar" },
+        { texto: "Apagar e recomeçar", primario: true, aoClicar: () => {
           try { localStorage.removeItem("contracto-local-assinatura"); } catch (_) {}
           window.location.reload();
-        } },
-        { texto: "Cancelar" }
+        } }
       ]
     );
   }
