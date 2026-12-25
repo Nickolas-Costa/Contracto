@@ -19,7 +19,7 @@
     $("fila-status").textContent=message;
     $("fila-detalhe").textContent=detail;
     const summary=$("manifesto-status");
-    if(summary)summary.textContent=message+(detail ? " — "+detail : "");
+    if(summary)summary.textContent={completed:"Concluído",failed:"Não concluído",cancelled:"Cancelado",changed:"Desatualizado",uncertain:"Incerto"}[state] || message;
   }
 
   function fecharProgresso() {prog?.fechar();prog=null;}
@@ -44,6 +44,7 @@
     const secaoForms=$("secao-forms-dinamicos"), secaoExtras=$("secao-docs-extras");
     if(secaoForms)secaoForms.hidden=!advanced;
     if(secaoExtras)secaoExtras.hidden=!advanced;
+    $("lista-anexos").closest(".card").hidden=!advanced;
     // "FINALIZAR PROCESSO" só aparece quando há o que finalizar.
     $("btn-finalizar").hidden=!advanced||!base||finalized;
     $("btn-finalizar").disabled=!online()||busy||!base||finalized;
@@ -52,7 +53,7 @@
     // Padrão = Configurações; só vale enquanto o usuário não escolheu aqui.
     if(!formatoEscolhido&&formatoPadrao)$("formato-saida").value=formatoPadrao==="PDF/A-2b"&&capabilities?.ghostscript?"PDF/A-2b":"PDF";
     if($("formato-saida").value==="PDF/A-2b"&&!capabilities?.ghostscript)$("btn-finalizar").disabled=true;
-    $("capacidade-formato").textContent=capabilities?.ghostscript ? "PDF/A disponível para arquivamento." : "PDF comum disponível. PDF/A requer Ghostscript nesta instalação.";
+    $("capacidade-formato").textContent=capabilities?.ghostscript ? "PDF/A disponível para arquivamento." : formatoPadrao==="PDF/A-2b" ? "Seu padrão é PDF/A; sem o Ghostscript, os documentos sairão em PDF comum." : "PDF comum disponível. PDF/A requer Ghostscript nesta instalação.";
     const btnAnexo=$("btn-anexo"), selTipo=$("anexo-tipo");
     if(btnAnexo)btnAnexo.disabled=!online()||busy||!base;
     if(selTipo)selTipo.disabled=busy||!base;
@@ -60,7 +61,7 @@
     try {
       const pasta=document.getElementById("pasta-saida");
       if(orgPasta&&pasta&&pasta.value)orgPasta.textContent="Pasta: "+pasta.value;
-      if(orgFmt)orgFmt.textContent="Formato de saída: "+$("formato-saida").value;
+      if(orgFmt)orgFmt.textContent="Formato de saída: "+(advanced ? $("formato-saida").value : "PDF");
     } catch(_){}
     renderForms();renderExtras();
     $("formato-saida").disabled=busy;
@@ -155,7 +156,7 @@
       if(r.cancelled)return;
       if(r.selection_id){extrasMap.set(doc.nome_padrao,{selection_id:r.selection_id,name:r.name});sincronizarAttachments();alterarProcesso();manifesto();atualizar();}
       else ui().toast("Não foi possível adicionar o documento.","error");
-    }catch(_){ui().toast("Falha ao selecionar documento.","error");}
+    }catch(_){ui().toast("Não foi possível adicionar o documento. Tente de novo.","error");}
   }
 
   function sincronizarAttachments(){
@@ -172,7 +173,7 @@
     const nForms=formsSelecionados.size || (base?.file_ids?.length || 0);
     const nExtras=extrasMap.size;
     const totalExtras=extrasDisponiveis.length;
-    $("manifesto-resumo").textContent=base ? base.file_ids.length+" gerado(s) · "+nForms+" formulário(s) marcado(s) · "+nExtras+"/"+totalExtras+" documento(s) extra(s) no processo." : "Gere os documentos na Etapa 1 para organizar este processo.";
+    $("manifesto-resumo").textContent=base ? "Gerados: "+base.file_ids.length+". Formulários marcados: "+nForms+". Documentos extras: "+nExtras+" de "+totalExtras+"." : "Gere os documentos na conferência para organizar este trabalho.";
   }
 
   function invalidar() {
@@ -198,8 +199,8 @@
       btn.addEventListener("click",()=>visualizar(id,fileLabel(file,i)));row.append(info,btn);$("lista-resultados").append(row);
     });
     $("btn-abrir-pasta").hidden=false;
-    destacarAbrirPasta(finalized);
-    $("btn-abrir-pasta").onclick=async()=>{try{const r=await api().openResult(jobId);if(!r.ok)ui().toast("Não foi possível abrir a pasta.","error");}catch(_){ui().toast("Falha ao abrir pasta.","error");}};
+    destacarAbrirPasta(finalized || window.ContractoEtapa1?.modo()==="simples");
+    $("btn-abrir-pasta").onclick=async()=>{try{const r=await api().openResult(jobId);if(!r.ok)ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.","error");}catch(_){ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.","error");}};
   }
 
   async function visualizar(id,name) {
@@ -208,8 +209,8 @@
     const panel=document.createElement("div"),message=document.createElement("p");panel.className="viewer-panel";message.className="viewer-message";message.setAttribute("role","status");message.textContent="Carregando PDF…";panel.append(message);
     ui().abrirModal("Visualização — "+name,panel,[
       { texto: "Abrir no leitor padrão", manter: true, aoClicar: async () => {
-        try { const r = await api().openFile(id); if (!r.ok) ui().toast("Não foi possível abrir no leitor padrão.", "error"); }
-        catch (_) { ui().toast("Falha ao abrir no leitor padrão.", "error"); }
+        try { const r = await api().openFile(id); if (!r.ok) ui().toast("Não foi possível abrir no leitor padrão. Confira se há um leitor de PDF instalado.", "error"); }
+        catch (_) { ui().toast("Não foi possível abrir no leitor padrão. Confira se há um leitor de PDF instalado.", "error"); }
       } },
       { texto: "Expandir", manter: true, aoClicar: ui().alternarExpansao },
       { texto: "Fechar", primario: true }
@@ -218,13 +219,13 @@
     try {
       const res=await api().getFile(id);
       if(revision!==previewRevision)return;
-      if(!res.ok){message.textContent="Não foi possível carregar a pré-visualização.";return;}
+      if(!res.ok){message.textContent="Não foi possível mostrar a pré-visualização. Use Abrir no leitor padrão.";return;}
       url=URL.createObjectURL(res.blob);
       const frame=document.createElement("iframe");frame.className="pdf-preview";frame.title="Pré-visualização do documento "+name;frame.src=url;
       timeout=setTimeout(()=>{if(revision===previewRevision&&!frame.contentWindow){message.textContent="O visualizador demorou para responder. Tente abrir a pasta.";}},10000);
       frame.addEventListener("load",()=>{clearTimeout(timeout);if(revision===previewRevision)message.hidden=true;});
       panel.append(frame);
-    } catch(_){if(revision===previewRevision)message.textContent="Falha ao carregar o PDF.";}
+    } catch(_){if(revision===previewRevision)message.textContent="Não foi possível mostrar a pré-visualização. Use Abrir no leitor padrão.";}
   }
 
   async function poll() {
@@ -249,16 +250,16 @@
             receberBase(job);
             // Contrato conclui em uma etapa só: a organização e a conversão começam sozinhas após a geração.
             if(window.ContractoEtapa1?.modo()!=="simples")_prosseguirFinalizar();
-            else ui().toast("PDFs gerados com sucesso.", "success");
+            else ui().toast("PDFs gerados.", "success");
           } else {
-            status("completed","Trabalho concluído com sucesso.","Documentos organizados na pasta de destino.");
+            status("completed","Trabalho concluído.","Documentos organizados na pasta de destino.");
             finalized=true;manifesto();
             resultados(job.file_ids || job.result?.output_file_ids || [],job.job_id,job.files || job.result?.files || []);
             modalConclusao(job.job_id);
           }
         } else if(job.status==="failed"){
           // job.error é {code,message}: usado como texto, derrubava o poll e prendia a tela em "Processando…".
-          const msg=job.error?.message || "Ocorreu um erro no processamento.";
+          const msg=job.error?.message || "O trabalho não terminou. Confira os dados e tente de novo.";
           api().notificarSeAusente?.(job.job_id);
           fecharProgresso();active=null;busy=false;
           status("failed","Trabalho não concluído.",msg);
@@ -270,13 +271,13 @@
         }
       } else if(r.status===404){
         fecharProgresso();
-        status("uncertain","Estado do trabalho incerto.","O servidor não encontrou a operação. Tente novamente.");
+        status("uncertain","Estado do trabalho incerto.","O andamento se perdeu porque o serviço local reiniciou. Confira a pasta de saída e gere de novo se faltar algum documento.");
         failures++;
       } else failures++;
     } catch(_){failures++;}
     finally {
       polling=false;atualizar();
-      if(active&&failures>=5&&prog){fecharProgresso();ui().toast("Conexão com o serviço local interrompida. Use 'Recuperar andamento' para tentar novamente.","error",0);}
+      if(active&&failures>=5&&prog){fecharProgresso();ui().toast("O contato com o serviço local caiu. Clique em Recuperar andamento.","error",0);}
       try { window.ContractoUI?.sincronizarStepper?.(); } catch (_) {}
       // Polling a cada 2s enquanto há trabalhos ativos; para quando a fila esvazia.
       if(active)timer=setTimeout(poll,failures>2?3000:2000);
@@ -289,7 +290,7 @@
     filaConhecida.unshift({job_id:jobId,tipo,status:"queued",progress:5,message:"Operação agendada…"});
     if(filaConhecida.length>8)filaConhecida.length=8;
     prog=ui().abrirProgresso(tipo === "process" ? "Organizando documentos" : "Gerando documentos",{aoCancelar:cancelar});
-    prog.atualizar("Operação agendada…","Aguardando o servidor local.");
+    prog.atualizar("Operação agendada…","Aguardando o serviço local.");
     atualizar();poll();
   }
 
@@ -305,9 +306,9 @@
       const card=document.createElement("div");
       card.className="fila-item";
       const titulo=document.createElement("strong");
-      titulo.textContent=(item.tipo==="process"?"Processar":"Gerar")+" · "+item.job_id.slice(0,8);
+      titulo.textContent=item.tipo==="process"?"Organização de documentos":"Geração de documentos";
       const estado=document.createElement("p");
-      estado.className="hint";estado.textContent=item.status+" — "+(item.message||"");
+      estado.className="hint";estado.textContent=({queued:"Na fila",sending:"Enviando",running:"Em andamento",completed:"Concluído",failed:"Não concluído",cancelled:"Cancelado"}[item.status]||item.status)+(item.message ? ": "+item.message : "");
       const barra=document.createElement("div");barra.className="fila-barra";
       const preench=document.createElement("div");preench.style.width=(item.progress||0)+"%";
       barra.append(preench);
@@ -318,9 +319,9 @@
         btn.addEventListener("click",async()=>{
           try{
             const r=await api().request("POST","/api/v1/jobs/"+item.job_id+"/cancel",{});
-            if(r.status===200)ui().toast("Cancelamento enviado.","info");
-            else ui().toast("Não foi possível cancelar.","error");
-          }catch(_){ui().toast("Falha ao cancelar.","error");}
+            if(r.status===200)ui().toast("Cancelamento solicitado.","info");
+            else ui().toast("Não foi possível cancelar. Tente de novo.","error");
+          }catch(_){ui().toast("Não foi possível cancelar. Tente de novo.","error");}
         });
         card.append(btn);
       }
@@ -338,8 +339,8 @@
         const select=$("anexo-tipo"),tipo=(select&&select.value)||"ANEXO",label=(select&&select.selectedOptions[0]?.text)||tipo;
         attachments.push({selection_id:r.selection_id,name:r.name,type:tipo,label});
         alterarProcesso();manifesto();atualizar();
-      } else ui().toast("Não foi possível adicionar o anexo.","error");
-    } catch(_){ui().toast("Falha ao selecionar anexo.","error");}
+      } else ui().toast("Não foi possível adicionar o documento. Tente de novo.","error");
+    } catch(_){ui().toast("Não foi possível adicionar o documento. Tente de novo.","error");}
   }
 
   function mensagemErro(r, padrao) {
@@ -372,8 +373,8 @@
     ui().abrirModal("Trabalho concluído", "Documentos organizados na pasta de destino.", [
       {
         texto: "Abrir pasta", primario: true, aoClicar: async () => {
-          try { const r = await api().openResult(jobId); if (!r.ok) ui().toast("Não foi possível abrir a pasta.", "error"); }
-          catch (_) { ui().toast("Falha ao abrir pasta.", "error"); }
+          try { const r = await api().openResult(jobId); if (!r.ok) ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.", "error"); }
+          catch (_) { ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.", "error"); }
         }
       },
       { texto: "Fechar" }
@@ -386,7 +387,7 @@
     const faltam=extrasDisponiveis.filter(d=>!extrasMap.has(d.nome_padrao)).map(d=>d.rotulo);
     if(!faltam.length){prosseguir();return;}
     ui().abrirModal(
-      extrasMap.size ? "Documentos incompletos" : "Concluir sem documentos extras?",
+      "Concluir sem os documentos extras?",
       "Faltam documentos extras ("+faltam.join(", ")+"). Deseja concluir mesmo assim?",
       [
         { texto: "Voltar e anexar" },
@@ -434,14 +435,14 @@
       if(r.status===202){pending=null;iniciar(r.data.job_id,"process");}
       else if(envioAmbiguo(r,false)){
         pending={tipo:"process",payload};
-        ui().toast(mensagemErro(r, "Conexão interrompida. Clique em 'Recuperar andamento' para tentar novamente."),"error");
+        ui().toast(mensagemErro(r, "O contato com o serviço local caiu. Clique em Recuperar andamento."),"error");
       } else {
         pending=null;
         ui().toast(mensagemErro(r, "Não foi possível iniciar o processamento. Confira os dados."),"error", 8000);
       }
     } catch(_){
       pending={tipo:"process",payload};
-      ui().toast("Conexão interrompida. Clique em 'Recuperar andamento' para tentar novamente.","error");
+      ui().toast("O contato com o serviço local caiu. Clique em Recuperar andamento.","error");
     } finally {sending=false;atualizar();}
   }
 
@@ -450,9 +451,9 @@
     active.cancelRequested=true;atualizar();
     try {
       const r=await api().request("POST","/api/v1/jobs/"+active.job_id+"/cancel",{}); // sem corpo o shell envia null e a API recusa (422)
-      if(r.status===200)ui().toast("Solicitação de cancelamento enviada.","info");
-      else ui().toast("Não foi possível cancelar o trabalho.","error");
-    } catch(_){ui().toast("Falha ao enviar cancelamento.","error");}
+      if(r.status===200)ui().toast("Cancelamento solicitado.","info");
+      else ui().toast("Não foi possível cancelar. Tente de novo.","error");
+    } catch(_){ui().toast("Não foi possível cancelar. Tente de novo.","error");}
     finally {if(active)active.cancelRequested=false;atualizar();}
   }
 
@@ -463,9 +464,9 @@
       try {
         const r=await api().request("POST","/api/v1/jobs/"+(pending.tipo==="generate"?"generate":"process"),pending.payload);
         if(r.status===202){const tipo=pending.tipo;pending=null;iniciar(r.data.job_id,tipo);}
-        else if(envioAmbiguo(r,false)){ui().toast(mensagemErro(r,"Ainda sem resposta do servidor. Tente recuperar novamente."),"error");}
+        else if(envioAmbiguo(r,false)){ui().toast(mensagemErro(r,"O serviço local ainda não respondeu. Clique em Recuperar andamento daqui a alguns segundos."),"error");}
         else {pending=null;ui().toast(mensagemErro(r,"Não foi possível retomar o trabalho."),"error",8000);}
-      } catch(_){ui().toast("Falha ao conectar com o servidor.","error");}
+      } catch(_){ui().toast("Serviço local indisponível. Feche e abra o Contracto.","error");}
       finally {sending=false;atualizar();}
       return;
     }
@@ -510,7 +511,7 @@
     carregarFormatoPadrao();
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&active&&failures>=1)poll();});
     carregarContexto().finally(atualizar);
-    api().getCapabilities().then(c=>capabilities=c).catch(()=>capabilities={pdf:true,rtf_word:false,ghostscript:false}).finally(atualizar);
+    api().getCapabilities().then(c=>capabilities=c).catch(()=>capabilities={pdf:true,word:false,ghostscript:false}).finally(atualizar);
   }
 
   function gerar(snapshot) {
@@ -546,7 +547,7 @@
       sending = false;
       registrarPendente(payload);
       atualizar();
-      return { status: 503, data: { message: "Conexão interrompida. Clique em 'Recuperar andamento'." } };
+      return { status: 503, data: { message: "O contato com o serviço local caiu. Clique em Recuperar andamento." } };
     });
   }
   function receberBase(jobData) {
@@ -558,7 +559,7 @@
     finalized=false;
     carregarFormatoPadrao();
     carregarContexto().then(()=>{manifesto();atualizar();});
-    status("completed","PDFs gerados com sucesso.","");
+    status("completed","PDFs gerados.","");
     // Gerados também aparecem como linhas com "Visualizar" (paridade com o fluxo anterior).
     resultados(ids,jobData.job_id,files);
     atualizar();
@@ -575,7 +576,7 @@
     // esta função o arranque caía no catch "interface não pôde ser
     // inicializada". Reconsulta capacidades, retoma o polling se havia
     // trabalho ativo e atualiza os controles.
-    api().getCapabilities().then(c=>capabilities=c).catch(()=>capabilities={pdf:true,rtf_word:false,ghostscript:false}).finally(atualizar);
+    api().getCapabilities().then(c=>capabilities=c).catch(()=>capabilities={pdf:true,word:false,ghostscript:false}).finally(atualizar);
     if(active)poll();
     else atualizar();
   }

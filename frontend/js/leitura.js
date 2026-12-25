@@ -11,7 +11,8 @@
   const COMPARTILHADO = "compartilhado";
   // estado do arquivo: fila → convertendo → lendo → lido | erro
   let arquivos = [], escolhas = new Map(), ativo = -1, trabalhando = false, aberto = false, ligado = false;
-  let raiz = null, frame = null, zonaRef = null, docAtual = -1;
+  let raiz = null, frame = null, zonaRef = null, docAtual = -1, guardados = null, anuncio = "", restaurando = false;
+  const plural = (n, um, varios) => n === 1 ? "1 " + um : n + " " + varios;
 
 
   function el(tag, classe, texto) {
@@ -50,6 +51,7 @@
         a.pessoas = Math.max(1, ...a.propostas.participante.map(p => p.por_pessoa?.length || 0));
         a.papel = a.pessoas > 1 ? TODOS : a.propostas.participante.length >= a.propostas[COMPARTILHADO].length ? 0 : COMPARTILHADO;
       });
+      anuncio = parte.map(a => a.nome + ": " + (a.estado === "lido" ? plural(linhasDe(a).length, "campo encontrado", "campos encontrados") : "não foi possível ler") + ".").join(" ");
       if (ativo < 0) ativo = arquivos.findIndex(a => a.estado === "lido");
       desenhar();
     }
@@ -67,7 +69,7 @@
         try {
           const r = await api().request("POST", "/api/v1/jobs/intake", {file_ids: lote.map(a => a.selection_id)});
           if (r.status === 202) job = await esperar(r.data.job_id); else mensagem = r.data?.message || "";
-        } catch (_) { mensagem = "Conexão interrompida."; }
+        } catch (_) { mensagem = "Serviço local indisponível. Feche e abra o Contracto."; }
         if (job?.status === "completed") {
           lote.forEach((a, i) => { a.file_id = job.files?.[i]?.file_id; if (!a.file_id) Object.assign(a, {estado: "erro", mensagem: "Sem resultado."}); });
           await ler(lote.filter(a => a.estado === "convertendo"));
@@ -86,14 +88,14 @@
     const ids = r?.selection_ids || (r?.selection_id ? [r.selection_id] : []);
     const nomes = r?.names || (r?.name ? [r.name] : []);
     if (!ids.length) { ui().toast("Não foi possível anexar os arquivos.", "error"); return Promise.resolve(); }
-    if (!aberto) { abrir(); if (!aberto) return Promise.resolve(); }
+    if (!aberto) { guardados = r; abrir(); if (!aberto) return Promise.resolve(); guardados = null; }
     ids.forEach((id, i) => {
       if (arquivos.length >= MAXIMO || arquivos.some(x => x.selection_id === id)) return;
       const nome = nomes[i] || "Documento";
       const ext = (nome.match(/\.(\w+)$/) || [])[1]?.toUpperCase() || "";
       arquivos.push({selection_id: id, nome, estado: "fila", convertido: ext && ext !== "PDF" ? ext : ""});
     });
-    if (r.rejected) ui().toast(r.rejected + " arquivo(s) ignorado(s): use PDF, RTF, DOC ou DOCX.", "warning");
+    if (r.rejected) ui().toast(plural(r.rejected, "arquivo ignorado", "arquivos ignorados") + ": use PDF, RTF, DOC ou DOCX.", "warning");
     desenhar();
     return processar();
   }
@@ -101,7 +103,7 @@
   async function escolherArquivos() {
     if (!online()) return;
     try { const r = await api().selectDocuments(); if (!r.cancelled) await adicionar(r); }
-    catch (_) { ui().toast("Falha ao abrir o seletor.", "error"); }
+    catch (_) { ui().toast("Não foi possível abrir a janela de seleção. Tente de novo.", "error"); }
   }
 
   // ---------- visualização ----------
@@ -180,13 +182,13 @@
     const linha = el("div", "leitura-linha");
     const marca = el("input"); marca.type = "checkbox"; marca.checked = esc.marcado;
     marca.setAttribute("aria-label", "Aplicar " + rotuloTexto);
-    marca.addEventListener("change", () => { esc.marcado = marca.checked; rodape(); });
+    marca.addEventListener("change", () => { esc.marcado = marca.checked; anuncio = ""; rodape(); });
     const corpo = el("div", "leitura-corpo");
     const rotulo = el("label", "leitura-rotulo", rotuloTexto);
     const valor = el("input"); valor.type = "text"; valor.className = "leitura-valor"; valor.value = esc.valor; valor.id = "leitura-v-" + chv.replace(/\W/g, "_");
     rotulo.htmlFor = valor.id;
     valor.addEventListener("input", () => { esc.valor = valor.value; });
-    valor.addEventListener("focus", () => mostrarDocumento(i, e.pagina));
+    valor.addEventListener("focus", () => { if (!restaurando) mostrarDocumento(i, e.pagina); });
     const origem = el("span", "hint", p.metodo === "acroform" ? "campo do formulário do PDF" : p.metodo === "formulario" ? "formulário gerado pelo Contracto" : "pág. " + e.pagina + (p.metodo === "ocr" ? " (lida da imagem; confira)" : ""));
     corpo.append(rotulo, valor, origem);
     if (e.aviso) corpo.append(el("span", "leitura-atual", e.aviso + " Confira antes de aplicar."));
@@ -207,7 +209,7 @@
 
   function seletorPapel(i, a) {
     const info = e1().participantesInfo();
-    const sel = el("select", "leitura-papel"); sel.setAttribute("aria-label", "De quem são os dados de " + a.nome);
+    const sel = el("select", "leitura-papel"); sel.id = "leitura-p-" + a.selection_id.replace(/\W/g, "_"); sel.setAttribute("aria-label", "De quem são os dados de " + a.nome);
     if (a.pessoas > 1) sel.append(new Option("Todos os compradores do documento (" + a.pessoas + ")", TODOS));
     info.nomes.forEach((n, k) => sel.append(new Option("Participante " + (k + 1) + (n ? " — " + n : ""), String(k))));
     if (info.nomes.length < info.maximo) sel.append(new Option("Novo participante " + (info.nomes.length + 1), String(info.nomes.length)));
@@ -226,7 +228,7 @@
     if (["fila", "convertendo", "lendo"].includes(a.estado)) estado.append(Object.assign(el("span", "spinner"), {ariaHidden: "true"}), " ");
     const linhas = linhasDe(a);
     estado.append({fila: "Na fila", convertendo: a.convertido ? "Convertendo " + a.convertido + " para PDF…" : "Preparando…", lendo: a.ocr ? "Lendo a imagem (OCR)…" : "Lendo…", erro: a.mensagem || "Não foi possível ler.",
-      lido: linhas.length ? linhas.length + " campo(s) encontrado(s)" + (a.convertido ? " · convertido de " + a.convertido : "") : "Nada reconhecido para este destino"}[a.estado]);
+      lido: linhas.length ? plural(linhas.length, "campo encontrado", "campos encontrados") + (a.convertido ? " · convertido de " + a.convertido : "") : "Nada reconhecido para este destino"}[a.estado]);
     const remover = el("button", "btn btn-subtle", "Remover"); remover.type = "button"; remover.prepend(ui().icone("trash"));
     remover.disabled = ["convertendo", "lendo"].includes(a.estado);
     remover.addEventListener("click", () => {
@@ -275,8 +277,10 @@
     const n = marcados().length, botao = $("leitura-aplicar");
     if (!botao) return;
     botao.disabled = !n || trabalhando;
-    botao.textContent = n ? "Aplicar " + n + " campo(s) ao formulário" : "Aplicar ao formulário";
-    $("leitura-resumo").textContent = n ? "Você ainda poderá editar tudo no formulário." : "Marque os valores que quer aplicar.";
+    botao.textContent = n ? "Aplicar " + plural(n, "campo", "campos") + " ao formulário" : "Aplicar ao formulário";
+    // A dica de marcar só vale depois que algo foi lido (VIS-19); o resumo é região viva e só muda quando o texto muda.
+    const texto = [anuncio, n ? "Você ainda poderá editar tudo no formulário." : arquivos.some(a => linhasDe(a).length) ? "Marque os valores que quer aplicar." : ""].filter(Boolean).join(" ");
+    if ($("leitura-resumo").textContent !== texto) $("leitura-resumo").textContent = texto;
   }
 
   function aplicar() {
@@ -286,7 +290,7 @@
     const n = e1().aplicarLeitura(lista);
     ui().fecharModal();
     mostrarDesfazer(true);
-    ui().toast(n + " campo(s) preenchido(s). Confira o formulário.", "success");
+    ui().toast(plural(n, "campo preenchido", "campos preenchidos") + ". Confira o formulário.", "success");
   }
 
   // ---------- modal ----------
@@ -303,11 +307,14 @@
     const esq = $("leitura-esq");
     const rolagem = esq?.scrollTop || 0;
     raiz.dataset.vazio = String(!arquivos.length);
+    const foco = esq.contains(document.activeElement) ? document.activeElement : null, cursor = foco?.selectionStart != null ? [foco.selectionStart, foco.selectionEnd] : null;
     esq.replaceChildren();
     if (!arquivos.length) desenharIntro(esq);
     esq.append(zonaRef);
     arquivos.forEach((a, i) => esq.append(blocoArquivo(i, a)));
     esq.scrollTop = rolagem;
+    const volta = foco && ((foco.id && $(foco.id)) || zonaRef);
+    if (volta) { restaurando = true; volta.focus({preventScroll: true}); restaurando = false; if (cursor && volta.setSelectionRange) volta.setSelectionRange(...cursor); }
     desenharAbas();
     zonaRef.classList.toggle("dropzone-grande", !arquivos.length);
     if (ativo < 0) ativo = arquivos.findIndex(a => a.estado === "lido");
@@ -319,8 +326,9 @@
   function abrir() {
     if (aberto) return;
     if (!e1() || !e1().composto() || !e1().perfilIds().length) {
-      ui().toast("Escolha primeiro o modelo que será preenchido.", "warning");
-      document.getElementById("seletor-modelos")?.scrollIntoView({block: "center"});
+      ui().toast(guardados ? "Escolha os formulários; os documentos soltos serão lidos em seguida." : "Escolha primeiro os formulários que serão preenchidos.", "warning");
+      const escolher = $("btn-escolher-formularios");
+      if (escolher?.checkVisibility() && !escolher.disabled) escolher.click(); else $("seletor-modelos")?.scrollIntoView({block: "center"});
       return;
     }
     aberto = true; docAtual = -1;
@@ -340,7 +348,7 @@
     ["dragenter", "dragover"].forEach(t => zona.addEventListener(t, ev => { ev.preventDefault(); zona.classList.add("arrastando"); }));
     ["dragleave", "drop"].forEach(t => zona.addEventListener(t, ev => { ev.preventDefault(); zona.classList.remove("arrastando"); }));
     const pe = el("div", "leitura-rodape");
-    const resumo = el("span", "hint"); resumo.id = "leitura-resumo";
+    const resumo = el("span", "hint"); resumo.id = "leitura-resumo"; resumo.setAttribute("aria-live", "polite");
     const cancelar = el("button", "btn btn-secondary", "Fechar"); cancelar.type = "button"; cancelar.addEventListener("click", () => ui().fecharModal());
     const aplicarBtn = el("button", "btn btn-primary", "Aplicar ao formulário"); aplicarBtn.type = "button"; aplicarBtn.id = "leitura-aplicar"; aplicarBtn.addEventListener("click", aplicar);
     pe.append(resumo, cancelar, aplicarBtn);
@@ -348,7 +356,9 @@
     zonaRef = zona;
     ui().abrirModal("Leitura de documentos", raiz, [], () => { aberto = false; raiz = null; zonaRef = null; });
     document.querySelector(".modal")?.classList.add("modal-leitura");
+    anuncio = "";
     desenhar();
+    zona.focus();
   }
 
   // ---------- faixa de entrada, arrasto e desfazer ----------
@@ -357,7 +367,9 @@
   const emInicio = () => !$("tela-inicio").hidden;
   function arrastar(x) { $("leitura-banner")?.classList.toggle("arrastando", x !== undefined && emInicio()); }
   function receberArrasto(r) { arrastar(); if (r && emInicio()) adicionar(r); }
-  function limpar() { arquivos.forEach(a => { if (a.url) URL.revokeObjectURL(a.url); }); arquivos = []; escolhas.clear(); ativo = docAtual = -1; mostrarDesfazer(false); }
+  // Arquivos soltos antes de haver formulário: lidos quando a composição termina e nenhum diálogo está aberto (GAP-08).
+  function retomar() { if (guardados && $("overlay").hidden && emInicio() && e1()?.composto() && e1().perfilIds().length) adicionar(guardados); }
+  function limpar() { guardados = null; arquivos.forEach(a => { if (a.url) URL.revokeObjectURL(a.url); }); arquivos = []; escolhas.clear(); ativo = docAtual = -1; mostrarDesfazer(false); }
 
   function ligar() {
     if (ligado) return;
@@ -372,6 +384,6 @@
     arrastar: (x, y) => { window.ContractoConversao?.arrastar(); window.ContractoLeitura?.arrastar(); alvo()?.arrastar(x, y); },
     receberArrasto: (r, x, y) => alvo()?.receberArrasto(r, x, y),
   };
-  window.ContractoLeitura = {ligar, abrir, adicionar, arrastar, receberArrasto, limpar,
+  window.ContractoLeitura = {ligar, abrir, adicionar, arrastar, receberArrasto, limpar, retomar,
     prontos: () => arquivos.filter(a => a.estado === "lido").map(a => ({nome: a.nome, file_id: a.file_id}))};
 })();

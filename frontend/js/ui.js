@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const ICONES = { success: "✓", info: "i", warning: "!", error: "✕" };
+  const ICONES = { success: "check", info: "marca-info", warning: "marca-alerta", error: "x" };
   // Fase 1 (DESIGN.md §7): temporário some em 6s com pausa sob hover/foco;
   // erro que exige correção permanece no contexto (duration 0 = persistente).
   // Máximo 3 visíveis: o mais antigo temporário é dispensado.
@@ -14,10 +14,9 @@
     });
     const el = document.createElement("div");
     el.className = "toast " + type;
-    el.setAttribute("role", "status");
     const ins = document.createElement("span");
     ins.className = "insignia";
-    ins.textContent = ICONES[type] || ICONES.info;
+    ins.append(icone(ICONES[type] || ICONES.info));
     const txt = document.createElement("span");
     txt.textContent = message;
     el.append(ins, txt);
@@ -91,7 +90,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = b.texto;
-      btn.className = "btn " + (b.primario ? "btn-primary" : "btn-secondary");
+      btn.className = "btn " + (b.perigo ? "btn-secondary btn-danger" : b.primario ? "btn-primary" : "btn-secondary");
+      if (b.icone) btn.prepend(icone(b.icone));
       // `manter`: ação que não encerra o diálogo (ex.: Expandir/Reduzir do visualizador).
       btn.addEventListener("click", () => { if (!b.manter) fecharModal(); if (b.aoClicar) b.aoClicar(btn); });
       acoes.append(btn);
@@ -116,10 +116,17 @@
     document.getElementById("overlay").hidden = true;
     document.getElementById("app").inert = false;
     document.getElementById("modal-corpo").replaceChildren();
-    document.querySelector(".modal")?.classList.remove("modal-viewer", "modal-viewer-expandido", "modal-leitura");
+    document.querySelector(".modal")?.classList.remove("modal-viewer", "modal-viewer-expandido", "modal-leitura", "modal-progresso");
     if (aoFechar) { aoFechar(); aoFechar = null; }
-    if (ultimoFoco && document.contains(ultimoFoco)) ultimoFoco.focus();
+    if (ultimoFoco?.isConnected && ultimoFoco.checkVisibility()) ultimoFoco.focus();
+    else focarTela();
     ultimoFoco = null;
+  }
+  // Foco que ficou numa tela escondida (ou no diálogo fechado) vai para o título da tela visível (TEC-06).
+  function focarTela() {
+    const titulo = document.querySelector('#telas > section:not([hidden]) h1') || document.getElementById("telas");
+    titulo.tabIndex = -1;
+    titulo.focus({ preventScroll: true });
   }
 
   // Texto do tempo restante mostrado ao lado da porcentagem; `seg` é a estimativa em segundos (> 0).
@@ -184,8 +191,10 @@
     };
   }
 
+  let inicioNoFundo = false;
+  document.getElementById("overlay").addEventListener("pointerdown", (ev) => { inicioNoFundo = ev.target.id === "overlay"; });
   document.getElementById("overlay").addEventListener("click", (ev) => {
-    if (ev.target.id === "overlay" && !bloqueado) fecharModal();
+    if (ev.target.id === "overlay" && inicioNoFundo && !bloqueado) fecharModal();
   });
   document.addEventListener("keydown", (ev) => {
     const overlay = document.getElementById("overlay");
@@ -226,6 +235,8 @@
   }
   function mostrarTela(nome) {
     if (!["inicio", "conferir", "etapa2", "perfis", "recentes", "config", "conversao"].includes(nome)) return;
+    const antes = document.activeElement;
+    document.querySelector(".toolbar")?.classList.toggle("fora-dos-documentos", !["inicio", "conferir", "etapa2", "conversao"].includes(nome));
     document.getElementById("stepper").hidden = !["inicio", "conferir", "etapa2"].includes(nome);
     ["inicio", "conferir", "etapa2", "perfis", "recentes", "config", "conversao"].forEach((t) => {
       const el = document.getElementById("tela-" + t);
@@ -252,6 +263,7 @@
       cfgCarregarRascunho();
     }
     window.scrollTo(0, 0);
+    if (antes && antes !== document.body && !antes.checkVisibility()) focarTela();
   }
 
   function irEtapa(n) {
@@ -302,6 +314,7 @@
   // O guia de ajuda mora em ajuda.js (para ser refeito sem mexer aqui).
   function ajudaModal() { window.ContractoAjuda?.abrir(); }
   // Recarregar a página é o único jeito de garantir que nada do trabalho anterior sobra na memória.
+  let recomecando = false;
   function comecarDoZero() {
     if (window.ContractoEtapa2?.ocupado?.()) return;
     abrirModal(
@@ -310,8 +323,9 @@
       [
         // DESIGN.md §7: a opção segura vem primeiro e recebe o foco.
         { texto: "Cancelar" },
-        { texto: "Apagar e recomeçar", primario: true, aoClicar: () => {
+        { texto: "Apagar e recomeçar", perigo: true, aoClicar: () => {
           try { localStorage.removeItem("contracto-local-assinatura"); } catch (_) {}
+          recomecando = true;
           window.location.reload();
         } }
       ]
@@ -319,8 +333,20 @@
   }
 
   document.querySelectorAll(".btn-zerar").forEach(b => b.addEventListener("click", comecarDoZero));
+  // Recarregar a página (F5, menu Atualizar) perde o que foi digitado; "Começar do zero" já confirmou e passa direto.
+  window.addEventListener("beforeunload", (ev) => { if (!recomecando && window.ContractoEtapa1?.naoGerado?.()) { ev.preventDefault(); ev.returnValue = ""; } });
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "F1" && document.getElementById("overlay").hidden) { ev.preventDefault(); ajudaModal(); }
+  });
+  // Alt+←/→ trocam a página do formulário; Ctrl+Enter avança (confere na etapa 1, gera na Conferência) quando o botão está liberado.
+  document.addEventListener("keydown", (ev) => {
+    if (!document.getElementById("overlay").hidden || ev.repeat) return;
+    const id = ev.altKey && ev.key === "ArrowLeft" ? "btn-pagina-anterior" : ev.altKey && ev.key === "ArrowRight" ? "btn-pagina-proxima"
+      : ev.ctrlKey && ev.key === "Enter" ? (document.getElementById("tela-conferir").hidden ? "btn-gerar" : "btn-conferir-confirmar") : "";
+    const botao = id && document.getElementById(id);
+    if (!botao || botao.disabled || botao.closest("[hidden]")) return;
+    ev.preventDefault();
+    botao.click();
   });
   async function boasVindasSePreciso() {
     try {
@@ -677,10 +703,10 @@
       if (window.ContractoPadroes) payload.padroes_leitura = window.ContractoPadroes.ler(document.getElementById("cfg-padroes"));
       aplicarLargura(tam && tam.value);
       const r = await window.ContractoAPI.updateSettings(payload);
-      if (r.status !== 200) toast("Tema e cor salvos; preferências do computador não foram persistidas.", "warning");
+      if (r.status !== 200) toast("Tema e cor salvos, mas as outras configurações não foram salvas. Tente de novo.", "warning");
       else toast("Configurações salvas.", "success");
     } catch (_) {
-      toast("Tema e cor salvos; sem conexão para persistir as preferências.", "warning");
+      toast("Tema e cor salvos, mas o serviço local não respondeu e as outras configurações não foram salvas. Feche e abra o Contracto.", "warning");
     }
   }
 
@@ -693,9 +719,9 @@
     try {
       const r = await window.ContractoAPI.request("POST", "/api/v1/system/repair");
       if (r.status === 200) toast("Diagnóstico e reparo concluídos.", "success");
-      else toast("Não foi possível concluir o reparo.", "error");
+      else toast("Não foi possível concluir o reparo. Tente de novo.", "error");
     } catch (_) {
-      toast("Sem conexão para executar o reparo.", "error");
+      toast("Não foi possível executar o reparo: serviço local indisponível. Feche e abra o Contracto.", "error");
     }
   }
 
@@ -728,7 +754,8 @@
   function ofertarAtualizacao(r) {
     const corpo = document.createElement("div");
     const titulo = document.createElement("p");
-    titulo.textContent = "A versão " + r.version + " está disponível." + (r.portable ? " Esta é a cópia portátil: baixe o novo ZIP na página de versões." : " O aplicativo fecha, instala e abre de novo; perfis e configurações são mantidos.");
+    titulo.textContent = "A versão " + r.version + " está disponível." + (r.portable ? " Esta é a cópia portátil: baixe o novo ZIP na página de versões." : " O aplicativo fecha, instala e abre de novo; perfis e configurações são mantidos."
+      + (window.ContractoEtapa1?.naoGerado?.() ? " Os dados digitados que ainda não viraram documento serão perdidos." : ""));
     corpo.append(titulo);
     if (r.notes) {
       const notas = document.createElement("p");
@@ -738,8 +765,8 @@
       corpo.append(notas);
     }
     abrirModal("Atualização disponível", corpo, [
-      { texto: "Adiar" },
-      { texto: r.portable ? "Abrir página de download" : "Atualizar agora", primario: true, aoClicar: async () => {
+      { texto: "Adiar", icone: "clock" },
+      { texto: r.portable ? "Abrir página de download" : "Atualizar agora", primario: true, icone: "download", aoClicar: async () => {
         const baixa = r.portable ? null : abrirProgresso("Baixando a atualização");
         baixa?.atualizar("Baixando e validando o instalador…", "Cerca de 50 MB. O aplicativo fecha sozinho ao terminar.");
         let i = null;
@@ -756,10 +783,11 @@
     abrirModal("Apagar histórico", p, [
       { texto: "Cancelar", primario: false },
       {
-        texto: "Apagar histórico", primario: true, aoClicar: async () => {
+        texto: "Apagar histórico", perigo: true, aoClicar: async () => {
           try {
             const r = await window.ContractoAPI.clearHistory();
-            toast(r.status === 200 ? "Histórico apagado." : "Não foi possível apagar o histórico.", r.status === 200 ? "success" : "error");
+            toast(r.status === 200 ? "Histórico apagado." : "Não foi possível apagar o histórico. Tente de novo.", r.status === 200 ? "success" : "error");
+            if (r.status === 200) { window.ContractoRecentes?.esconderFaixa?.(); window.ContractoRecentes?.carregar?.(); }
           } catch (_) { toast("Não foi possível apagar o histórico.", "error"); }
         }
       }
@@ -787,7 +815,7 @@
             aplicarLargura(r.data.tamanho_quadros);
             await cfgCarregarRascunho();
             toast("Padrões restaurados.", "success");
-          } catch (_) { toast("Sem conexão para restaurar os padrões.", "error"); }
+          } catch (_) { toast("Não foi possível restaurar os padrões: serviço local indisponível. Feche e abra o Contracto.", "error"); }
         }
       }
     ]);
@@ -884,8 +912,8 @@
 
   function desenharFundoSenoidal() {
     // Sonda WebView2 real: prefers-reduced-motion pode vir True mesmo sem
-    // animação na página. As ondas são ESTÁTICAS (sem animação contínua),
-    // então movimento reduzido não as remove — só alto contraste genuíno.
+    // animação na página. As ondas são estáticas (sem animação contínua),
+    // então movimento reduzido não as remove; só o alto contraste.
     try {
       if (window.matchMedia && window.matchMedia("(forced-colors: active)").matches) {
         document.querySelector(".bg-waves-container")?.remove();
@@ -909,8 +937,8 @@
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
     const corPrimaria = getComputedStyle(document.documentElement).getPropertyValue("--c-primary").trim() || "#1455A0";
 
-    const destaqueIndices = new Set([6, 17, 26]);
-    const numLinhas = 30;
+    const destaqueIndices = new Set([6]);
+    const numLinhas = 13; // as de índice 13 em diante nascem abaixo da viewBox (y > 400) e nunca apareciam
     const steps = 60;
 
     for (let i = 0; i < numLinhas; i++) {
@@ -944,7 +972,6 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     desenharFundoSenoidal();
-    window.addEventListener("resize", desenharFundoSenoidal);
   });
 
   // Troca o <select> por botões de alternância; o select (oculto) segue como fonte do valor.

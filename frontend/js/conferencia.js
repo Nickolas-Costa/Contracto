@@ -32,10 +32,11 @@
       const hDest = document.createElement("h3"); hDest.textContent = "Assinatura e destino";
       const dl = document.createElement("dl");
       dl.className = "conf-grid";
-      [["Data da assinatura", draft.globals.data_assinatura || "—", "data_assinatura"],
-       ["Local da assinatura", draft.globals.local_assinatura || "—", "local_assinatura"],
-       ["Salvar em", $("pasta-saida")?.value || "—"],
-       ["Participantes", draft.people.length + " de " + maximum]
+      [["Data da assinatura", draft.globals.data_assinatura || "Não preenchido", "data_assinatura"],
+       ["Local da assinatura", draft.globals.local_assinatura || "Não preenchido", "local_assinatura"],
+       ["Salvar em", $("pasta-saida")?.value || "Não escolhida"],
+       // FLX-06/VIS-10: "1 de 2" parecia dizer que falta um participante.
+       ["Participantes", draft.people.length + (draft.people.length === 1 ? " participante" : " participantes") + " (máx. " + maximum + ")"]
       ].forEach(([rot, val, alvo]) => {
         const wrap = document.createElement("div"); wrap.className = "conf-item";
         const dt = document.createElement("dt"); dt.textContent = rot;
@@ -49,7 +50,8 @@
       if (pendencias) {
         const aviso = document.createElement("p");
         aviso.className = "conf-aviso"; aviso.setAttribute("role", "status");
-        aviso.textContent = pendencias + " campo(s) sem preencher ou fora do formato: os documentos serão gerados assim, com esses campos em branco ou como digitados.";
+        aviso.textContent = pendencias === 1 ? "1 campo sem preencher ou fora do formato: os documentos serão gerados com ele em branco ou como foi digitado."
+          : pendencias + " campos sem preencher ou fora do formato: os documentos serão gerados com eles em branco ou como foram digitados.";
         container.appendChild(aviso);
       }
 
@@ -63,7 +65,7 @@
       const HUMAN_CONF = (v, campo) => {
         if (v === true || String(v).toUpperCase() === "SIM") return "Sim";
         if (v === false || ["NÃO", "NAO"].includes(String(v).toUpperCase())) return "Não";
-        if (v === undefined || v === null || String(v).trim() === "") return "—";
+        if (v === undefined || v === null || String(v).trim() === "") return "Não preenchido";
         return campo?.tipo === "SELECAO" ? form().rotuloOpcao(campo, v) : String(v);
       };
       // Valores calculados (preview do servidor) têm precedência sobre o rascunho.
@@ -104,7 +106,7 @@
         let preenchidos = 2;
         const base = document.createElement("dl");
         base.className = "conf-grid";
-        [["Nome", p.nome_completo || "—", "nome_completo"], ["CPF", p.cpf || "—", "cpf"]].forEach(([rot, val, alvo]) => {
+        [["Nome", p.nome_completo || "Não preenchido", "nome_completo"], ["CPF", p.cpf || "Não preenchido", "cpf"]].forEach(([rot, val, alvo]) => {
           const wrap = document.createElement("div"); wrap.className = "conf-item";
           const dt = document.createElement("dt"); dt.textContent = rot;
           const dd = document.createElement("dd");
@@ -141,7 +143,7 @@
           secao.append(h, grid);
           pBox.appendChild(secao);
         });
-        contagem.textContent = preenchidos + " campo(s) preenchido(s)";
+        contagem.textContent = preenchidos === 1 ? "1 campo" : preenchidos + " campos";
         container.appendChild(pBox);
       });
       try { window.ContractoUI.sincronizarStepper?.(); } catch (_) {}

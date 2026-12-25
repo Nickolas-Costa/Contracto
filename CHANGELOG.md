@@ -3,6 +3,34 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.14.0] - 2026-12-24
+
+### Adicionado
+- Fechar o app, recarregar ou atualizar com dados digitados que ainda não viraram documento pede confirmação (comando nativo `set_unsaved`, só um booleano).
+- Limpar campos, remover participante, copiar dados e reabrir um trabalho pedem confirmação quando há algo digitado.
+- CPF repetido entre participantes trava a conferência com o aviso "CPF igual ao do participante N".
+- Botão de calendário em todo campo de data; calendário, lista de formulários e menus ⋯ funcionam pelo teclado (setas, Home/End, PageUp/PageDown, "/" para buscar, Esc).
+- Editar perfil com alterações pergunta "Descartar alterações?" antes de fechar; JSON inválido deixa o diálogo aberto.
+- Arquivos soltos na leitura antes de escolher os formulários ficam guardados e são lidos assim que houver formulário.
+- Suporte ao modo de alto contraste do Windows.
+
+### Alterado
+- Revisão geral de UI/UX: "Conferir dados" leva à conferência e "Gerar documentos" gera; textos de erro no molde "Não foi possível … + o que fazer"; plurais corretos; títulos sem ponto final; selos e status em português claro.
+- O seletor de pasta abre na última pasta usada, não mais em Downloads.
+- Conversão sem Word bloqueia RTF/DOC/DOCX antes de começar e diz por quê; a linha de capacidades mostra só o que falta.
+- Sem vidro/blur, sem a animação de deriva do fundo e transições só com as propriedades que mudam; o breakpoint estreito passa a 720 px.
+- Falha ao gravar na pasta escolhida vira mensagem própria ("Não foi possível gravar na pasta escolhida…"), sem caminho nem texto cru do sistema.
+- A janela do app abre só depois de a página carregar e uma segunda instância não abre outra janela (ADR 0033, passo 2).
+
+### Removido
+- Apresentação "checkbox" não usada dos campos de seleção.
+
+### Corrigido
+- Leitura de documentos: o foco não se perde a cada arquivo lido e o fim da leitura é anunciado ao leitor de tela.
+- Apagar o histórico esconde também a faixa "Continuar o último".
+- Fechar o diálogo de reabrir pelo X ou Esc não trava mais a aba Recentes.
+- Clique que começa dentro do diálogo e termina no fundo não fecha mais o diálogo.
+
 ## [5.13.2] - 2026-12-23
 
 ### Alterado

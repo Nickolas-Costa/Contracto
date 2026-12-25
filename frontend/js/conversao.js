@@ -18,10 +18,12 @@
     $("conversao-detalhe").textContent = detail || "";
   }
 
+  // Sem Word, RTF/DOC/DOCX falhariam só no fim (GAP-04).
+  const precisaWord = a => caps && !caps.word && !/\.pdf$/i.test(a.name);
   function atualizar() {
     const formato = $("conversao-formato").value;
     const nomeOk = arquivos.every(a => !a.nome || NOME_VALIDO.test(a.nome));
-    $("btn-converter").disabled = !online() || sending || !!active || !arquivos.length || !outputId || !nomeOk;
+    $("btn-converter").disabled = !online() || sending || !!active || !arquivos.length || !outputId || !nomeOk || arquivos.some(precisaWord);
     $("btn-conversao-pasta").disabled = !online() || !!active;
     $("btn-conversao-cancelar").hidden = !active;
     $("conversao-formato").disabled = !!active;
@@ -54,7 +56,7 @@
       name.textContent = a.name;
       const detail = document.createElement("p");
       detail.className = "hint";
-      detail.textContent = "Original preservado";
+      detail.textContent = precisaWord(a) ? "Precisa do Microsoft Word, que não foi encontrado. Remova este arquivo para converter os outros." : "Original preservado";
       const novo = document.createElement("input");
       novo.className = "documento-nome";
       novo.autocomplete = "off";
@@ -95,7 +97,7 @@
       if (!arquivos.some(a => a.selection_id === id) && arquivos.length < 20)
         arquivos.push({ selection_id: id, name: nomes[i] || "Documento" });
     });
-    if (r.rejected) ui().toast(r.rejected + " arquivo(s) ignorado(s): use PDF, RTF, DOC ou DOCX.", "warning");
+    if (r.rejected) ui().toast(r.rejected === 1 ? "1 arquivo ignorado: use PDF, RTF, DOC ou DOCX." : r.rejected + " arquivos ignorados: use PDF, RTF, DOC ou DOCX.", "warning");
     renderLista();
     atualizar();
   }
@@ -106,7 +108,7 @@
       const r = await api().selectDocuments();
       if (r.cancelled) return;
       adicionar(r);
-    } catch (_) { ui().toast("Falha ao abrir o seletor.", "error"); }
+    } catch (_) { ui().toast("Não foi possível abrir a janela de seleção. Tente de novo.", "error"); }
   }
 
   // Shell Tauri: o arrasto nativo não gera eventos HTML5, então ele informa a posição (x, y em px do
@@ -155,7 +157,7 @@
       if (r.status === 202) {
         active = { job_id: r.data.job_id, inicio: Date.now() };
         failures = 0;
-        prog.atualizar("Conversão agendada…", "Aguardando o servidor local.");
+        prog.atualizar("Conversão agendada…", "Aguardando o serviço local.");
         poll();
       } else {
         fecharProgresso();
@@ -163,7 +165,7 @@
       }
     } catch (_) {
       fecharProgresso();
-      ui().toast("Conexão interrompida. Tente novamente.", "error");
+      ui().toast("Serviço local indisponível. Feche e abra o Contracto.", "error");
     } finally { sending = false; atualizar(); }
   }
 
@@ -193,18 +195,18 @@
           active = null; // antes de desenhar: falha ao desenhar a lista não pode prender a tela em "Convertendo…"
           try { mostrarResultados(job); } catch (_) { ui().toast("Conversão concluída, mas a lista de arquivos não pôde ser exibida.", "warning"); }
           status("completed", "Conversão concluída.", "Arquivos salvos na pasta de destino.");
-          ui().abrirModal("Conversão concluída", (job.file_ids || []).length + " arquivo(s) convertido(s) para " + $("conversao-formato").value + ".", [
+          ui().abrirModal("Conversão concluída", ((n) => n === 1 ? "1 arquivo convertido" : n + " arquivos convertidos")((job.file_ids || []).length) + " para " + $("conversao-formato").value + ".", [
             { texto: "Abrir pasta", primario: true, aoClicar: async () => {
-              try { const o = await api().openResult(id); if (!o.ok) ui().toast("Não foi possível abrir a pasta.", "error"); }
-              catch (_) { ui().toast("Falha ao abrir pasta.", "error"); }
+              try { const o = await api().openResult(id); if (!o.ok) ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.", "error"); }
+              catch (_) { ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.", "error"); }
             }},
-            { texto: "Concluir" }
+            { texto: "Fechar" }
           ]);
         } else if (job.status === "failed") {
           api().notificarSeAusente?.(active.job_id);
           fecharProgresso();
           active = null;
-          const msg = job.error?.message || "Ocorreu um erro na conversão.";
+          const msg = job.error?.message || "A conversão não terminou. Confira o arquivo e tente de novo.";
           status("failed", "Não foi possível concluir.", msg);
           ui().toast(msg, "error", 8000);
           if (/Word/i.test(msg)) ui().toast("A conversão precisa do Microsoft Word instalado.", "error", 0);
@@ -217,7 +219,7 @@
       } else if (r.status === 404) {
         failures++;
         fecharProgresso();
-        status("uncertain", "Estado incerto.", "O servidor não encontrou a operação.");
+        status("uncertain", "Estado incerto.", "O andamento se perdeu porque o serviço local reiniciou. Confira a pasta de saída e converta de novo se faltar algum arquivo.");
       } else { failures++; }
     } catch (_) { failures++; }
     finally {
@@ -256,15 +258,15 @@
     const abrir = $("btn-conversao-abrir");
     abrir.hidden = false;
     abrir.onclick = async () => {
-      try { const o = await api().openResult(job.job_id); if (!o.ok) ui().toast("Não foi possível abrir a pasta.", "error"); }
-      catch (_) { ui().toast("Falha ao abrir pasta.", "error"); }
+      try { const o = await api().openResult(job.job_id); if (!o.ok) ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.", "error"); }
+      catch (_) { ui().toast("Não foi possível abrir a pasta. Confira se ela ainda existe.", "error"); }
     };
   }
 
   async function visualizarViaEtapa2(f) {
     try {
       const r = await api().getFile(f.file_id);
-      if (!r.ok) { ui().toast("Não foi possível carregar a pré-visualização.", "error"); return; }
+      if (!r.ok) { ui().toast("Não foi possível mostrar a pré-visualização. Use Abrir no leitor padrão.", "error"); return; }
       const url = URL.createObjectURL(r.blob);
       const panel = document.createElement("div");
       panel.className = "viewer-panel";
@@ -275,15 +277,15 @@
       panel.append(frame);
       ui().abrirModal("Visualização — " + f.name, panel, [
         { texto: "Abrir no leitor padrão", manter: true, aoClicar: async () => {
-          try { const o = await api().openFile(f.file_id); if (!o.ok) ui().toast("Não foi possível abrir no leitor padrão.", "error"); }
-          catch (_) { ui().toast("Falha ao abrir no leitor padrão.", "error"); }
+          try { const o = await api().openFile(f.file_id); if (!o.ok) ui().toast("Não foi possível abrir no leitor padrão. Confira se há um leitor de PDF instalado.", "error"); }
+          catch (_) { ui().toast("Não foi possível abrir no leitor padrão. Confira se há um leitor de PDF instalado.", "error"); }
         } },
         { texto: "Expandir", manter: true, aoClicar: ui().alternarExpansao },
         { texto: "Fechar", primario: true }
       ],
         () => URL.revokeObjectURL(url));
       document.querySelector(".modal")?.classList.add("modal-viewer");
-    } catch (_) { ui().toast("Falha ao carregar o PDF.", "error"); }
+    } catch (_) { ui().toast("Não foi possível mostrar a pré-visualização. Use Abrir no leitor padrão.", "error"); }
   }
 
   async function cancelar() {
@@ -292,7 +294,7 @@
       const r = await api().request("POST", "/api/v1/jobs/" + active.job_id + "/cancel", {});
       if (r.status === 200) ui().toast("Cancelamento enviado.", "info");
       else ui().toast("Não foi possível cancelar.", "error");
-    } catch (_) { ui().toast("Falha ao enviar cancelamento.", "error"); }
+    } catch (_) { ui().toast("Não foi possível cancelar. Tente de novo.", "error"); }
   }
 
   async function carregarCapacidades() {
@@ -303,14 +305,14 @@
     } catch (_) { /* sem Config, vale PDF */ }
     try {
       caps = await api().getCapabilities();
-      const partes = ["PDF: disponível",
-        "Word (RTF/DOC/DOCX→PDF): " + (caps.word ? "disponível" : "indisponível — instale o Word"),
-        "PDF/A: " + (caps.ghostscript ? "disponível" : "indisponível — sem Ghostscript")];
-      $("conversao-capacidades").textContent = partes.join(" · ");
+      // Só o que falta (ESC-06): com tudo instalado, a linha fica vazia.
+      $("conversao-capacidades").textContent = [!caps.word && "RTF, DOC e DOCX precisam do Microsoft Word, que não foi encontrado.",
+        !caps.ghostscript && "PDF/A precisa do Ghostscript, que não foi encontrado."].filter(Boolean).join(" ");
     } catch (_) {
       caps = { pdf: true, word: false, ghostscript: false };
-      $("conversao-capacidades").textContent = "Sem conexão: conversão indisponível.";
+      $("conversao-capacidades").textContent = "Conversão indisponível: o serviço local não respondeu. Feche e abra o Contracto.";
     }
+    renderLista();
     atualizar();
   }
 
@@ -366,7 +368,7 @@
           $("conversao-pasta").value = r.name || "Pasta selecionada";
           atualizar();
         } else ui().toast("Não foi possível selecionar a pasta.", "error");
-      } catch (_) { ui().toast("Falha ao abrir o seletor.", "error"); }
+      } catch (_) { ui().toast("Não foi possível abrir a janela de seleção. Tente de novo.", "error"); }
     });
     sincronizarFormato = ui().segmentar?.($("conversao-formato"), "Formato de saída");
     $("conversao-formato").addEventListener("change", () => { formatoEscolhido = true; atualizar(); });

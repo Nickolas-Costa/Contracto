@@ -3,6 +3,10 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Atualização v5.14.0:** revisão geral de UI/UX (textos, confirmações antes de apagar, aviso ao fechar com dados não gerados,
+> teclado no calendário, na lista de formulários e nos menus, alto contraste). Teste real de atualização aprovado; "PC sem Edge"
+> segue pendente de teste manual.
+>
 > **Atualização v5.13.2:** ícone com o quadro original (degradê escuro, fio azul); instalador atualiza o cache de ícones da
 > barra de tarefas; barra superior sem o contador de participantes e com quebra abaixo de 1150 px.
 >
@@ -39,7 +43,7 @@
 > nativo e conversão de RTF/DOC/DOCX no instalador real; `smoke_webview_ui.py` no shell Tauri.
 
 > **Atualização v5.5.0 (15/11/2026):** atualização pelo aplicativo (botão em Configurações, atualizador do Tauri com
-> assinatura minisign, ADR 0032 §2). Pendente: o teste real de atualizar uma instalação 5.5.0 para a versão seguinte.
+> assinatura minisign, ADR 0032 §2). Teste real de atualizar pelo app aprovado pelo autor em 23/12/2026.
 
 > **Atualização v5.4.0 (15/11/2026):** Contrato conclui em uma etapa (formato e extras na Conferência; gerar e organizar
 > encadeados, ADR 0032), aviso ao fechar com trabalho ativo e correções da auditoria (ver `CHANGELOG.md`). Removidos:

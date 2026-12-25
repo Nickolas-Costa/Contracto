@@ -20,8 +20,8 @@
 
 ## 2. O que fica gravado
 
-- Dados digitados temporariamente em memória; PDFs gerados onde o usuário
-  escolher (padrão `USERPROFILE/Downloads` configurável).
+- Dados digitados temporariamente em memória; PDFs gerados na pasta que o usuário
+  escolher a cada trabalho (o seletor abre na última pasta usada pelo app).
 - Configurações de tema, diretórios e `formularios_basicos_selecionados`.
 - Logs operacionais locais (sem PII além do necessário ao diagnóstico).
 

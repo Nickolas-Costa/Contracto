@@ -12,7 +12,7 @@
   let reviewing = false;
   // Em perfis simples só identidade, data e local bloqueiam; o resto vira pendência que se pode ignorar.
   const ESSENCIAIS = ["nome_completo", "cpf", "data_assinatura", "local_assinatura"];
-  let ignorarPendencias = false, opcionais = [];
+  let ignorarPendencias = false, opcionais = [], avisoFechar = null;
   function touch(owner, id) { if(!touched.has(owner))touched.set(owner,new Set());touched.get(owner).add(id); }
   let previewTimer=null, previewPending=false;
   const busy = () => window.ContractoEtapa2?.ocupado() || false;
@@ -38,7 +38,7 @@
         issues=r.data.issues || [];
         draft.computed=(r.data.values || []).map(row=>Object.fromEntries(fields.filter(f=>f.calculo).map(f=>[f.id,row[f.id]])));
         controls.filter(c=>c.field.calculo).forEach(c=>c.input.value=draft.computed[c.index]?.[c.id] ?? "");
-      } else issues=r.data?.issues?.length ? r.data.issues : [{field:"Validação",message:"Não foi possível validar. Tente conectar novamente."}];
+      } else issues=r.data?.issues?.length ? r.data.issues : [{field:"Validação",message:"Não foi possível validar: serviço local indisponível. Feche e abra o Contracto."}];
       atualizar();
     },350);
   }
@@ -81,12 +81,10 @@
     if (isTextarea) {
       input.rows = 3;
       input.classList.add("field-textarea");
-      const autoResize = () => { input.style.height = "auto"; input.style.height = Math.min(320, Math.max(80, input.scrollHeight)) + "px"; };
-      input.addEventListener("input", autoResize);
-      requestAnimationFrame(autoResize);
     }
     input.id = "campo-" + (global ? "global" : index) + "-" + id;
     label.htmlFor = input.id; label.textContent = (field.rotulo || id) + (field.obrigatorio && !field.calculo ? " *" : "");
+    if (field.obrigatorio && !field.calculo) input.setAttribute("aria-required", "true");
     input.autocomplete = "off";
     if (field.tipo === "SELECAO") {
       const opcoes = field.opcoes || [];
@@ -97,24 +95,6 @@
         const option = document.createElement("option"); option.value = value; option.textContent = humanizar(value); input.append(option);
       }
       if (owner[id] && opcoes.includes(owner[id])) input.value = owner[id];
-      if (field.apresentacao === "checkbox" && opcoes.length && opcoes.length <= 4) {
-        // Fase 0: o <select> original sai do DOM via replaceWith; os listeners
-        // precisam ir nos checkboxes criados (antes eram anexados ao select
-        // já destacado — noop — e a escolha nunca chegava ao rascunho).
-        const caixas = opcoes.map(value => {
-          const cb = document.createElement("label"); cb.className = "checkbox-inline";
-          const chk = document.createElement("input"); chk.type = "checkbox"; chk.value = value; chk.checked = owner[id] === value; chk.id = input.id + "-" + value.replace(/[^A-Za-z0-9]/g, "_");
-          chk.addEventListener("change", () => {
-            if (busy()) { chk.checked = owner[id] === value; return; }
-            owner[id] = chk.checked ? value : "";
-            touch(owner, id);
-            changed();
-          });
-          const lbl = document.createElement("span"); lbl.textContent = humanizar(value);
-          cb.append(chk, lbl); return cb;
-        });
-        input.replaceWith(...caixas);
-      }
     } else if (field.tipo === "CHECKBOX") {
       input.type="checkbox"; const options=field.opcoes?.length ? field.opcoes : ["SIM","NÃO"];
       // Padrão do perfil em outra caixa ("Sim" x "SIM") precisa casar com a lista, senão a caixa nasce desmarcada.
@@ -155,7 +135,7 @@
         input.value = final; owner[id] = final; changed();
       });
     }
-    wrap.append(label,input,error); host.append(wrap);
+    wrap.append(label,field.tipo === "DATA" && !field.calculo ? window.ContractoCalendario.campo(input) : input,error); host.append(wrap);
     if (field.fonte_opcoes && field.sugestoes?.length) {
       // Sugestões das Configurações (ex.: municípios do ITBI): escolher uma preenche os campos ligados a ela.
       const lista = document.createElement("datalist"); lista.id = input.id + "-lista";
@@ -260,14 +240,16 @@
         const copiar = document.createElement("button"); copiar.type = "button"; copiar.className = "btn btn-subtle"; copiar.textContent = "Copiar dados do participante 1"; copiar.prepend(window.ContractoUI.icone("copy")); copiar.setAttribute("aria-label", "Copiar dados do participante 1 para o participante " + (index + 1)); copiar.dataset.editable = "true";
         copiar.addEventListener("click", () => {
           if (busy()) return;
-          const origem = draft.people[0] || {}, destino = draft.people[index];
-          Object.keys(origem).forEach(k => { if (k !== "nome_completo" && k !== "cpf") destino[k] = origem[k]; });
-          window.ContractoUI.toast("Dados copiados do participante 1.", "success");
-          changed(); render();
+          const origem = draft.people[0] || {}, destino = draft.people[index], {nome_completo, cpf, ...outros} = destino;
+          confirmarSeHouver([outros], "Substituir os dados do participante " + (index + 1) + "?", "Os campos já preenchidos deste participante serão substituídos pelos do participante 1, menos nome e CPF.", "Substituir", () => {
+            Object.keys(origem).forEach(k => { if (k !== "nome_completo" && k !== "cpf") destino[k] = origem[k]; });
+            window.ContractoUI.toast("Dados copiados do participante 1.", "success");
+            changed(); render();
+          });
         });
         header.append(copiar);
         const remove=document.createElement("button"); remove.type="button"; remove.className="btn btn-subtle"; remove.textContent="Remover";remove.prepend(window.ContractoUI.icone("trash"));remove.setAttribute("aria-label","Remover participante "+(index+1)); remove.dataset.editable="true";
-        remove.addEventListener("click",()=>{if(busy())return; window.ContractoUI.toast("Participante removido.","warning");draft.people.splice(index,1);changed();render();$("btn-adicionar").focus();}); header.append(remove);
+        remove.addEventListener("click",()=>{if(busy())return; confirmarSeHouver([draft.people[index]],"Remover o participante "+(index+1)+"?","Os dados digitados deste participante serão apagados.","Remover",()=>{window.ContractoUI.toast("Participante removido.","info");draft.people.splice(index,1);changed();render();$("btn-adicionar").focus();});}); header.append(remove);
       }
       $("participantes").append(card);
     });
@@ -317,6 +299,7 @@
         if(c.field.maximo != null && Number(value) > c.field.maximo)message="Use um valor até "+c.field.maximo+".";
       }
       if(c.field.tipo === "SELECAO" && value && !c.field.opcoes.includes(value))message="Selecione uma opção válida.";
+      if(!message && value && c.id === "cpf"){const j=draft.people.findIndex(p=>String(p.cpf||"").replace(/\D/g,"")===value.replace(/\D/g,""));if(j<c.index)message="CPF igual ao do participante "+(j+1)+".";}
       if(c.field.obrigatorio && c.field.tipo !== "CHECKBOX"){prog.total++; if(!message)prog.feitos++;}
       if(message)result.push({participant:c.index+1,field:c.id,message});
     });
@@ -345,14 +328,13 @@
       if(issue)input.setAttribute("aria-invalid","true");else input.removeAttribute("aria-invalid");
     });
     const pending=[], relaxavel=mode==="simples";
-    if(!online())pending.push("Aguardando conexão.");
+    if(!online())pending.push("Aguardando o serviço local.");
     if(composing)pending.push("Carregando campos…");
-    else if(!composed)pending.push("Selecione formulários compatíveis.");
+    else if(!composed)pending.push("Escolha formulários que possam ser combinados.");
     if(previewPending)pending.push("Validando campos…");
     if(draft.people.length>maximum)pending.push("Remova participantes: limite do perfil é "+maximum+".");
     const desde=Math.max(0,...fields.map(f=>f.desde_participante||0));
     if(composed&&draft.people.length<desde)pending.push("O participante principal é o proponente: adicione o parente que declara (dependente) como participante "+desde+".");
-    if(!draft.output_id)pending.push("Selecione a pasta de saída.");
     const targetFor=e=>controls.find(c=>c.id===form().canonical(e.field)&&!c.wrap.hidden&&(!e.participant||e.participant===c.index+1||c.field.escopo==="global"))?.input || $(e.field.replaceAll("_","-"));
     opcionais=[];
     errors.forEach(e=>{
@@ -360,8 +342,11 @@
       const texto=(e.participant ? "Participante "+e.participant+": " : "")+label+" — "+(e.message || "Confira o valor.");
       if(relaxavel&&!ESSENCIAIS.includes(form().canonical(e.field)))opcionais.push({texto,erro:e});else pending.push(texto);
     });
+    if(!draft.output_id)pending.push("Selecione a pasta de saída.");
     atualizarAbas(errors);
-    $("pendencias").textContent=busy() ? "Preparando seus documentos…" : composing ? "Carregando os campos…" : previewPending ? "Conferindo os dados…" : pending.length ? (obrigatorios.total>obrigatorios.feitos ? "Faltam "+(obrigatorios.total-obrigatorios.feitos)+" campo(s) obrigatório(s)." : "Complete os dados para gerar.") : opcionais.length ? "Dá para gerar; faltam "+opcionais.length+" campo(s) opcional(is)." : "Tudo pronto para gerar.";
+    // FLX-05/ESC-15: o número sai da mesma lista que "Revisar campos pendentes" mostra.
+    const n=pending.length, m=opcionais.length;
+    $("pendencias").textContent=busy() ? "Preparando seus documentos…" : composing ? "Carregando os campos…" : previewPending ? "Conferindo os dados…" : !online() ? "Aguardando o serviço local." : !composed ? "Escolha os formulários para começar." : n ? (n===1 ? "Falta 1 item para conferir." : "Faltam "+n+" itens para conferir.") : m ? "Dá para conferir; "+(m===1 ? "1 campo pendente." : m+" campos pendentes.") : "Tudo pronto para conferir.";
     $("pendencias").classList.toggle("pronto",!pending.length&&!opcionais.length&&!busy());
     $("btn-gerar").disabled=!!pending.length||busy();
     window.ContractoPaginacao.rodape({paginado:!$("paginacao-form").hidden, atual:paginaAtual, paginas, falta:pending.length>0, ocupado:busy(), ...obrigatorios});
@@ -371,6 +356,8 @@
     document.querySelectorAll('[data-editable], #lista-formularios .form-card input, #btn-escolher-formularios, #data-assinatura, #local-assinatura, #modo-simples, #modo-contrato, #modo-conversao').forEach(el=>el.disabled=busy());
     const btn=$("btn-ver-pendencias");btn.hidden=!pending.length&&!opcionais.length;
     btn.onclick=()=>{reviewing=true;atualizar();abrirListaPendencias();};
+    const naoGerado=temDados()&&!window.ContractoEtapa2?.temBase?.();
+    if(naoGerado!==avisoFechar){avisoFechar=naoGerado;window.ContractoAPI?.avisarAoFechar?.(naoGerado)?.catch?.(()=>{});}
     return pending;
   }
   // Lista de pendências; em perfis simples sem bloqueio oferece "Gerar mesmo assim" (segue para a Conferência).
@@ -399,7 +386,7 @@
     if(destino && destino.focus && !semFoco){destino.focus();}
     return destino;
   }
-  // Atalho da Conferência: abre a Etapa 1 na página do campo, com foco e destaque; "Gerar documentos" volta à Conferência.
+  // Atalho da Conferência: abre a Etapa 1 na página do campo, com foco e destaque; "Conferir dados" volta à Conferência.
   function irParaCampo(participante, id) {
     window.ContractoUI.mostrarTela("inicio");
     const alvo=irParaPendencia({field:id,participant:participante==null?undefined:participante+1});
@@ -407,7 +394,7 @@
     alvo.scrollIntoView({block:"center"});
     alvo.classList.add("campo-destaque");
     setTimeout(()=>alvo.classList.remove("campo-destaque"),2200);
-    window.ContractoUI.toast("Corrija o valor e clique em Gerar documentos para voltar à Conferência.","info");
+    window.ContractoUI.toast("Corrija o valor e clique em Conferir dados para voltar à conferência.","info");
   }
   async function selecionar(ids) {
     if(busy())return;
@@ -427,22 +414,22 @@
       paginas=anterior.paginas; paginaAtual=anterior.paginaAtual;
       usarPaginacao=anterior.usarPaginacao; agrupamento=anterior.agrupamento;
       composed=anterior.composed;
-      issues=[{field:"Formulários",message:r.data?.message || "Falha ao carregar campos. Seleção anterior mantida."}];
+      issues=[{field:"Formulários",message:r.data?.message || "Não foi possível carregar os campos. A seleção anterior foi mantida."}];
       if (r.status === 409 && finalIds.length > 1) {
         // Bloco 4: conflito no modo simples — mesmo id com tipos/opções distintos.
         const nomes = finalIds.map(id => { const p = catalog.find(x => x.profile_id === id); return p ? (p.name || id) : id; });
         const detalhe = document.createElement("div");
         const intro = document.createElement("p");
-        intro.textContent = "Os formulários selecionados definem o mesmo campo interno de formas diferentes: " + nomes.join(" × ") + ". " + (r.data?.message || "");
+        intro.textContent = "Os formulários " + nomes.join(" e ") + " usam o mesmo campo de formas diferentes e não podem ser preenchidos juntos. " + (r.data?.message || "");
         const dica = document.createElement("p");
         dica.className = "hint";
-        dica.textContent = "Ajuste um dos nomes internos nas configurações de perfis ou selecione formulários compatíveis.";
+        dica.textContent = "Gere esses formulários em trabalhos separados. Quem configura os perfis pode unificar o campo em Perfis › Editar › Avançado.";
         detalhe.append(intro, dica);
-        window.ContractoUI.abrirModal("Conflito entre formulários", detalhe, [{texto: "Entendi", primario: true}]);
+        window.ContractoUI.abrirModal("Formulários incompatíveis", detalhe, [{texto: "Entendi", primario: true}]);
       } else if (!anterior.composed) {
-        window.ContractoUI.toast(r.data?.message || "Falha ao carregar campos.", "error");
+        window.ContractoUI.toast(r.data?.message || "Não foi possível carregar os campos. Tente de novo.", "error");
       } else {
-        window.ContractoUI.toast("Seleção incompatível — mantidos os formulários anteriores.", "warning");
+        window.ContractoUI.toast("Esses formulários não podem ser combinados. A seleção anterior foi mantida.", "warning");
       }
       render();
       return;
@@ -452,7 +439,7 @@
     paginas=r.data.paginas || resolverPaginas(fields, agrupamento); paginaAtual=0;
     ultimaComposicao=r.data || null;
     if(catalog.some(p=>finalIds.includes(p.profile_id)&&p.mode === "contrato") && !fields.some(f=>f.id === "endereco"))fields.push({id:"endereco",tipo:"TEXTO",rotulo:"Endereço",obrigatorio:true});
-    composed=true;render();
+    composed=true;render();window.ContractoLeitura?.retomar();
   }
   function mostrarCarregamentoModelos(texto) {
     const lista = $("lista-formularios"), seletor = $("seletor-modelos");
@@ -490,7 +477,7 @@
     box.className = "modelos-erro";
     const msg = document.createElement("span");
     msg.setAttribute("role", "alert");
-    msg.textContent = "Não foi possível carregar os modelos. Verifique a conexão com o serviço local.";
+    msg.textContent = "Não foi possível carregar os modelos: serviço local indisponível. Feche e abra o Contracto.";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.id = "btn-recarregar-modelos";
@@ -664,15 +651,15 @@
       if (r.status === 200 && duros.length) {
         issues = r.data.issues;
         atualizar();
-        window.ContractoUI.toast("O servidor apontou pendências. Revise os campos.", "warning");
+        window.ContractoUI.toast("Há campos a corrigir. Revise os campos destacados.", "warning");
         return;
       }
       if (r.status !== 200) {
-        window.ContractoUI.toast("Não foi possível revalidar. Confira a conexão e tente de novo.", "warning");
+        window.ContractoUI.toast("Não foi possível conferir os dados. Tente de novo; se continuar, feche e abra o Contracto.", "warning");
         return;
       }
     } catch (_) {
-      window.ContractoUI.toast("Sem conexão para conferir. Tente novamente.", "error");
+      window.ContractoUI.toast("Serviço local indisponível. Feche e abra o Contracto.", "error");
       return;
     }
 
@@ -727,55 +714,38 @@
     $("local-assinatura").value = draft.globals.local_assinatura;
   }
 
-  function novoTrabalho() {
-    window.ContractoUI.abrirModal(
-      "Iniciar novo trabalho",
-      "<p>Deseja reiniciar a preparação de documentos?</p>",
-      [
-        {
-          texto: "Reiniciar",
-          aoClicar: () => {
-            window.ContractoEtapa2?.recomecar?.();
-            if (preservarAtivo()) {
-              // Mantém pessoas e assinatura/destino; os demais campos compartilhados voltam ao padrão.
-              const { data_assinatura, local_assinatura } = draft.globals;
-              draft.globals = { data_assinatura, local_assinatura };
-              draft.computed = [];
-              selected = []; fields = []; composed = false;
-              changed(); render();
-            } else {
-              zerarRascunho();
-              selected = []; fields = []; composed = false;
-              changed(); render(); preencherLocalPadrao();
-            }
-            window.ContractoUI.mostrarTela("inicio");
-          }
-        },
-        { texto: "Cancelar" }
-      ]
-    );
-  }
-
   function limparCampos() {
     if (preservarAtivo()) {
-      // Preservar ligado: mantém o preenchimento; só invalida o trabalho
-      // gerado para que "Gerar" reflita o estado atual.
+      // Preservar ligado (paridade com o legado): mantém o preenchimento; só invalida o trabalho gerado.
       window.ContractoEtapa2?.invalidar?.();
       window.ContractoEtapa2.atualizar();
-      window.ContractoUI.toast("Preservar dados ativo: preenchimento mantido.", "info");
+      window.ContractoUI.toast("Nada foi apagado porque Preservar dados após gerar está marcado. Desmarque a opção para limpar os campos.", "info");
       return;
     }
-    zerarRascunho();
-    fields = []; composed = false; maximum = 1; selected = [];
-    renderProfilesList();
-    if (mode === "contrato") {
-      const contratoDefault = catalog.find(p => p.mode === "contrato") || catalog[0];
-      if (contratoDefault) selecionar([contratoDefault.profile_id]);
-    }
-    window.ContractoEtapa2.invalidar();
-    changed(); render(); preencherLocalPadrao();
-    window.ContractoEtapa2.atualizar();
-    window.ContractoUI.toast("Campos limpos.", "success");
+    confirmarSeHouver(undefined, "Limpar campos?", "Os dados digitados de todos os participantes e da assinatura serão apagados. Os documentos já salvos na pasta não são afetados.", "Limpar campos", () => {
+      zerarRascunho();
+      fields = []; composed = false; maximum = 1; selected = [];
+      renderProfilesList();
+      if (mode === "contrato") {
+        const contratoDefault = catalog.find(p => p.mode === "contrato") || catalog[0];
+        if (contratoDefault) selecionar([contratoDefault.profile_id]);
+      }
+      window.ContractoEtapa2.invalidar();
+      changed(); render(); preencherLocalPadrao();
+      window.ContractoEtapa2.atualizar();
+      window.ContractoUI.toast("Campos limpos.", "success");
+    });
+  }
+  // Algo digitado fora do padrão do perfil? Calculados e o modo do endereço não contam; o Local vem das Configurações.
+  function temDados(grupos = [...draft.people, {...draft.globals, local_assinatura: ""}]) {
+    const digitado = (id, v) => { const f = fields.find(x => x.id === id), padrao = f?.valor_padrao || (f?.tipo === "CHECKBOX" ? (f.opcoes?.length ? f.opcoes : ["SIM", "NÃO"]).at(-1) : "");
+      return !f?.calculo && !f?.formula && !id.endsWith("_modo") && String(v ?? "").trim() !== "" && String(v).toLowerCase() !== String(padrao).toLowerCase(); };
+    return grupos.some(g => Object.entries(g).some(([id, v]) => digitado(id, v)));
+  }
+  // DESIGN.md §7: confirmação destrutiva com Cancelar primeiro (e focado); sem nada digitado, segue direto.
+  function confirmarSeHouver(grupos, titulo, texto, botao, acao) {
+    if (!temDados(grupos)) return acao();
+    window.ContractoUI.abrirModal(titulo, texto, [{texto: "Cancelar"}, {texto: botao, perigo: true, aoClicar: acao}]);
   }
 
   // Último local digitado; na falta dele, o local padrão das Configurações (paridade com o legado).
@@ -806,8 +776,6 @@
   function ligar() {
     // Pinta o skeleton imediatamente: a ponte pode levar segundos no boot.
     mostrarCarregamentoModelos();
-    const btnNovoTrabalho = $("btn-novo-trabalho");
-    if (btnNovoTrabalho) btnNovoTrabalho.addEventListener("click", novoTrabalho);
     const btnLimparCampos = $("btn-limpar-campos");
     if (btnLimparCampos) btnLimparCampos.addEventListener("click", limparCampos);
     const chkPreservar = $("chk-preservar-dados");
@@ -839,7 +807,7 @@
     const calBtn=$("btn-calendario-data");
     const dateInput=$("data-assinatura");
     if(calBtn && dateInput) calBtn.addEventListener("click",()=>window.ContractoCalendario.abrir(dateInput,val=>{draft.globals.data_assinatura=val;changed();},calBtn));
-    $("btn-pasta").addEventListener("click",async()=>{if(busy())return;try{const r=await window.ContractoAPI.selectOutput();if(r.cancelled)return;if(r.selection_id){draft.output_id=r.selection_id;$("pasta-saida").value=r.name || "Pasta selecionada";changed();}else window.ContractoUI.toast("Não foi possível selecionar a pasta.","error");}catch(_){window.ContractoUI.toast("Falha ao abrir o seletor.","error");}});
+    $("btn-pasta").addEventListener("click",async()=>{if(busy())return;try{const r=await window.ContractoAPI.selectOutput();if(r.cancelled)return;if(r.selection_id){draft.output_id=r.selection_id;$("pasta-saida").value=r.name || "Pasta selecionada";changed();}else window.ContractoUI.toast("Não foi possível selecionar a pasta.","error");}catch(_){window.ContractoUI.toast("Não foi possível abrir a janela de seleção. Tente de novo.","error");}});
     ["simples","contrato"].forEach(name=>$("modo-"+name).addEventListener("click",()=>{
       if(busy())return;marcarModo(name);
       window.ContractoUI.mostrarTela("inicio");
@@ -881,7 +849,8 @@
     ligar,
     atualizar,
     conferir,
-    novoTrabalho,
+    naoGerado:()=>!!avisoFechar,
+    temDados,
     carregarTelaPerfis:()=>window.ContractoPerfis.carregarTela(),
     pacoteProcesso,
     irParaCampo, participantesInfo, valorAtual, aplicarLeitura, desfazerLeitura,

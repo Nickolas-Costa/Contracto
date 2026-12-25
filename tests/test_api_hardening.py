@@ -330,5 +330,19 @@ class TestIsolamentoSessao(BaseHardening):
             self.assertIn(type(exc).__name__, {"URLError", "ConnectionError", "RemoteDisconnected"})
 
 
+class FalhaDoTrabalho(unittest.TestCase):
+    def test_erro_de_gravacao_vira_mensagem_sem_caminho(self):
+        from api.jobs import ApiError, _falha
+        from services.process_folder_service import ProcessFolderError
+        embrulhado = ProcessFolderError("C:/cliente/x")
+        embrulhado.__cause__ = PermissionError("C:/cliente/x")
+        for exc in (PermissionError("C:/cliente/x.pdf"), embrulhado):
+            erro = _falha(exc)
+            self.assertEqual(erro.code, "write_failed")
+            self.assertNotIn("cliente", erro.message)
+        self.assertEqual(_falha(ApiError("x", "Mensagem")).message, "Mensagem")
+        self.assertEqual(_falha(ValueError("C:/cliente")).code, "job_failed")
+
+
 if __name__ == "__main__":
     unittest.main()

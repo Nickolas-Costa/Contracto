@@ -45,7 +45,7 @@
       const campo = document.createElement(tipo === "tipo" || tipo === "uf" ? "select" : "input");
       campo.id = base + "-" + chave; lab.htmlFor = campo.id; lab.textContent = texto; campo.dataset.editable = "true";
       if (campo.tagName === "SELECT") {
-        (tipo === "uf" ? ["", ...UFS] : ["", ...TIPOS]).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v || "—"; campo.append(o); });
+        (tipo === "uf" ? ["", ...UFS] : ["", ...TIPOS]).forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v || "Selecione"; campo.append(o); });
       } else { campo.type = "text"; campo.autocomplete = "off"; if (tipo === "cep") { campo.inputMode = "numeric"; campo.placeholder = "00000-000"; } }
       campo.value = owner[id + "_" + chave] ?? "";
       campo.addEventListener("blur", () => { touch(); atualizar(); });

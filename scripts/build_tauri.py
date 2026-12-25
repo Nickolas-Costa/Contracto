@@ -76,10 +76,13 @@ def main() -> None:
         os.environ.setdefault("TAURI_SIGNING_PRIVATE_KEY_PASSWORD", "")
     sincronizar_versao(versao)
     build_sidecar.main()
+    # O target do Cargo (~5 GB) fica fora do OneDrive, que sincronizaria cada build (ADR 0038).
+    padrao = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "contracto-target"
+    liberacao = Path(os.environ.setdefault("CARGO_TARGET_DIR", str(padrao))) / "release"
+    shutil.rmtree(liberacao / "bundle", ignore_errors=True)  # sem instalador velho de um build que falhou
     executar("npm", "ci")
     executar("npx", "tauri", "build")
 
-    liberacao = TAURI / "target" / "release"
     instalador = next((liberacao / "bundle" / "nsis").glob(f"*_{versao}_x64-setup.exe"), None)
     if instalador is None:
         sys.exit("[ERRO] O bundler não gerou o instalador NSIS.")

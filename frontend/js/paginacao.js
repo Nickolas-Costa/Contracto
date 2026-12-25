@@ -1,4 +1,4 @@
-/* Paginação do formulário (abas livres com selo de pendências) e lista de pendências com "Gerar mesmo assim".
+/* Paginação do formulário (abas livres com selo de pendências) e lista de pendências com "Conferir mesmo assim".
  * Só desenha; o estado (página atual, erros) fica na Etapa 1. */
 (function () {
   "use strict";
@@ -43,14 +43,14 @@
     texto.textContent = feitos + " de " + total + " obrigatórios preenchidos";
   }
 
-  // Selo de cada aba: quantas pendências a página tem (✓ quando nenhuma).
+  // Selo de cada aba: quantas pendências a página tem (marca de conferido quando nenhuma).
   function selos(contagens) {
     contagens.forEach((n, i) => {
       const estado = document.getElementById("pag-aba-" + i)?.querySelector(".pag-estado");
       if (!estado) return;
       estado.hidden = false; estado.classList.toggle("pendente", n > 0);
-      estado.textContent = n ? String(n) : "✓";
-      estado.title = n ? n + " pendência(s) nesta página" : "Sem pendências";
+      estado.replaceChildren(n ? String(n) : ui().icone("check"));
+      estado.title = n === 1 ? "1 pendência nesta página" : n ? n + " pendências nesta página" : "Sem pendências";
     });
   }
 
@@ -59,24 +59,25 @@
     const wrap = document.createElement("div");
     const intro = document.createElement("p");
     intro.className = "hint";
-    intro.textContent = bloqueios.length ? "Toque em um item para ir até o campo e corrigir."
-      : "Estes campos estão vazios ou fora do formato. Você pode preenchê-los agora ou gerar assim mesmo.";
+    intro.textContent = bloqueios.length ? "Clique em um item para ir até o campo e corrigir."
+      : "Estes campos estão vazios ou fora do formato. Você pode preenchê-los agora ou conferir mesmo assim.";
     const lista = document.createElement("div");
     lista.className = "pendencias-lista";
     [...bloqueios.map(texto => ({texto, erro: null})), ...opcionais].forEach(({texto, erro}) => {
       const item = document.createElement("button");
       item.type = "button"; item.className = "pendencia-item"; item.textContent = texto;
+      const seta = ui().icone("chevron"); seta.classList.add("ico-espelho"); item.append(seta);
       item.addEventListener("click", () => { ui().fecharModal(); ir(texto, erro); });
       lista.append(item);
     });
     wrap.append(intro, lista);
     const podeIgnorar = !bloqueios.length && opcionais.length > 0;
-    const botoes = [{texto: podeIgnorar ? "Voltar e preencher" : "Fechar", primario: !podeIgnorar}];
-    if (podeIgnorar) botoes.push({texto: "Gerar mesmo assim", primario: true, aoClicar: gerarMesmoAssim});
-    ui().abrirModal(bloqueios.length ? "Revise os campos pendentes" : "Campos sem preencher", wrap, botoes);
+    const botoes = [{texto: podeIgnorar ? "Voltar e preencher" : "Fechar"}];
+    if (podeIgnorar) botoes.push({texto: "Conferir mesmo assim", primario: true, aoClicar: gerarMesmoAssim});
+    ui().abrirModal(bloqueios.length ? "Revise os campos pendentes" : "Campos pendentes", wrap, botoes);
   }
 
-  // Rodapé da Etapa 1: "Próxima" é o botão principal até a última página; "Gerar" só vira principal ali ou quando nada falta.
+  // Rodapé da Etapa 1: "Próxima" é o botão principal até a última página; "Conferir dados" só vira principal ali ou quando nada falta.
   function rodape({paginado, atual, paginas, falta, ocupado, feitos, total}) {
     const $ = id => document.getElementById(id), ultima = atual >= paginas.length - 1;
     const anterior = $("btn-pagina-anterior"), proxima = $("btn-pagina-proxima"), gerar = $("btn-gerar");

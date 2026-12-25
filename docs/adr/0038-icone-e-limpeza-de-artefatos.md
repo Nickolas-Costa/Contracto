@@ -34,6 +34,7 @@ release do GitHub. Ficaram as versões sem release publicada (4.5.22, 4.5.25, 5.
 
 **Mantido de propósito:** o worktree `design-system-critique` (trabalho não mesclado, ver ADR 0036).
 
-**Proposta:** levar o `src-tauri/target` para fora do OneDrive com `CARGO_TARGET_DIR` (ex.:
-`%LOCALAPPDATA%\contracto-target`) e ajustar o caminho do bundle em `scripts/build_tauri.py`. Exige mexer na
-configuração de build, por isso fica para quando o autor aprovar.
+**Feito na 5.14.0 (aprovado pelo autor):** `scripts/build_tauri.py` usa `CARGO_TARGET_DIR` (padrão
+`%LOCALAPPDATA%\contracto-target`; um valor já definido no ambiente vale) e limpa o `bundle` antigo ali, no lugar
+da linha do `build_exe.bat`. O `src-tauri/target` (5,5 GB) saiu do OneDrive. Um `cargo` rodado à mão em `src-tauri`
+sem a variável ainda cria `src-tauri/target` (coberto pelo `.gitignore`).

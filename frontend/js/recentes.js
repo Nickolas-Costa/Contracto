@@ -26,28 +26,30 @@
     return dias < 1 && new Date(t.criado_em).toDateString() === new Date().toDateString() ? "Hoje" : dias < 7 ? "Esta semana" : "Mais antigos";
   }
 
-  // Já há um trabalho sendo digitado: reabrir não pode apagá-lo sem perguntar.
+  // Já há algo digitado (qualquer campo, não só o nome): reabrir não pode apagá-lo sem perguntar.
   function confirmarTroca() {
-    if (!window.ContractoEtapa1.participantesInfo().nomes.some(Boolean)) return Promise.resolve(true);
-    return new Promise(ok => window.ContractoUI.abrirModal("Reabrir trabalho",
-      el("p", "", "Reabrir substitui os dados que estão no formulário agora. Continuar?"),
-      [{texto: "Cancelar", aoClicar: () => ok(false)}, {texto: "Reabrir", primario: true, aoClicar: () => ok(true)}]));
+    if (!window.ContractoEtapa1.temDados()) return Promise.resolve(true);
+    return new Promise(ok => window.ContractoUI.abrirModal("Reabrir trabalho?",
+      el("p", "", "Os dados que estão no formulário agora serão substituídos pelos do trabalho reaberto."),
+      [{texto: "Cancelar", aoClicar: () => ok(false)}, {texto: "Reabrir", perigo: true, aoClicar: () => ok(true)}],
+      () => setTimeout(() => ok(false)))); // X, Esc ou fundo também respondem; adiado, para o botão clicado resolver antes
   }
 
   // Perfis pelo nome (o ID muda a cada sessão); o modo vem do primeiro perfil, como na escolha manual.
   async function reabrir(t) {
     const etapa1 = window.ContractoEtapa1, catalogo = await etapa1.catalogo();
+    if (window.ContractoEtapa2?.ocupado?.()) { window.ContractoUI.toast("Conclua o trabalho em andamento antes de reabrir.", "warning"); return; }
     if (!await confirmarTroca()) return;
     const nomesPerfis = (t.perfis || []).map(p => p.nome);
-    const achados = nomesPerfis.map(n => catalogo.find(p => p.name === n));
-    if (!achados.length || achados.some(p => !p)) {
-      window.ContractoUI.toast("Este trabalho usa perfis que não existem mais: " + nomesPerfis.filter((n, i) => !achados[i]).join(", ") + ".", "error");
-      return;
-    }
-    if (!await etapa1.comecarCom(achados[0].mode === "contrato" ? "contrato" : "simples", achados.map(p => p.profile_id))) return;
+    const achados = nomesPerfis.map(n => catalogo.find(p => p.name === n)), validos = achados.filter(Boolean);
+    const faltam = nomesPerfis.filter((n, i) => !achados[i]);
+    // Perfil renomeado ou excluído não impede reabrir: segue com os que existem; sem nenhum, só os dados, no Simples.
+    if (!await etapa1.comecarCom(validos[0]?.mode === "contrato" ? "contrato" : "simples", validos.map(p => p.profile_id)) && validos.length) return;
     etapa1.restaurarRascunho(t.participantes || []);
     esconderFaixa();
-    window.ContractoUI.toast("Trabalho reaberto. Confira os dados e escolha a pasta de saída.", "success");
+    window.ContractoUI.toast(faltam.length
+      ? "Trabalho reaberto, mas " + (faltam.length === 1 ? "o perfil " + faltam[0] + " não existe mais" : "os perfis " + faltam.join(", ") + " não existem mais") + ". Confira os formulários e escolha a pasta de saída."
+      : "Trabalho reaberto. Confira os dados e escolha a pasta de saída.", faltam.length ? "warning" : "success");
   }
 
   function cartao(t) {
@@ -55,9 +57,10 @@
     const texto = el("div", "profile-item-texto");
     texto.append(el("strong", "profile-item-title", nomes(t)),
       el("span", "hint profile-item-meta", [perfis(t), quando(t)].filter(Boolean).join(" · ")),
-      el("span", "hint profile-item-meta recente-pasta", t.pasta || ""));
+      el("span", "hint profile-item-meta recente-pasta", (t.pasta || "").split(/[\\/]/).filter(Boolean).at(-1) || ""));
+    texto.lastChild.title = t.pasta || ""; // só a pasta final na linha; o caminho completo ao passar o ponteiro
     const acoes = el("div", "profile-actions");
-    const b = el("button", "btn btn-primary btn-sm", "Reabrir");
+    const b = el("button", "btn btn-secondary btn-sm", "Reabrir");
     b.type = "button";
     b.setAttribute("aria-label", "Reabrir o trabalho de " + nomes(t));
     b.addEventListener("click", () => reabrir(t));
@@ -82,14 +85,17 @@
       lista.append(sec);
     });
     vazio.hidden = filtrados.length > 0;
-    vazio.textContent = itens.length ? "Nenhum trabalho corresponde à busca." : "Nenhum trabalho ainda. Cada geração aparece aqui (dá para desligar em Configurações › Sistema).";
+    vazio.textContent = falhou ? "Não foi possível carregar o histórico. Abra esta aba de novo para tentar outra vez."
+      : itens.length ? "Nenhum trabalho corresponde à busca." : "Nenhum trabalho ainda. Cada geração aparece aqui (dá para desligar em Configurações › Sistema).";
   }
 
+  let falhou = false; // erro ao carregar não se passa por "nenhum trabalho ainda"
   async function carregar() {
     try {
       const r = await window.ContractoAPI.getHistory();
-      itens = r.status === 200 ? (r.data.itens || []) : [];
-    } catch (_) { itens = []; }
+      falhou = r.status !== 200;
+      itens = falhou ? [] : (r.data.itens || []);
+    } catch (_) { falhou = true; itens = []; }
     desenhar();
     return itens;
   }
@@ -108,13 +114,17 @@
   let buscando = false;
   async function abrirPendentes() {
     if (buscando || !window.ContractoAPI?.takeOpened) return;
+    // Com um diálogo aberto (até o de progresso), reabrir o fecharia: o arquivo espera e vem quando ele fechar.
+    const overlay = $("overlay");
+    if (!overlay.hidden) { new MutationObserver((_, obs) => { if (overlay.hidden) { obs.disconnect(); abrirPendentes(); } }).observe(overlay, {attributes: true, attributeFilter: ["hidden"]}); return; }
     buscando = true;
     try {
       const r = await window.ContractoAPI.takeOpened();
       if (r.status !== 200) return;
       if (r.data.recusados) window.ContractoUI.toast("Arquivo .contracto ilegível ou de outro formato.", "error");
-      const ultimo = (r.data.itens || []).at(-1);
-      if (ultimo) await reabrir(ultimo);
+      const lista = r.data.itens || [];
+      if (lista.length > 1) window.ContractoUI.toast("Abrindo o último dos " + lista.length + " arquivos .contracto.", "info");
+      if (lista.length) await reabrir(lista.at(-1));
     } catch (_) { /* servidor ainda subindo: tenta no próximo foco */ }
     finally { buscando = false; }
   }

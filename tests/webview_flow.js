@@ -20,7 +20,7 @@
     await wait(()=>document.getElementById('overlay').hidden,'pending modal closes');
     // Primeira execução: a configuração inicial abre sozinha; o fluxo a dispensa como o usuário faria.
     await new Promise(r=>setTimeout(r,1400));
-    if(!$('overlay').hidden){const b=[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent==='Usar o padrão');assert(b,'first-run setup offers to keep defaults');b.click();const guia=async()=>{await wait(()=>!$('overlay').hidden,'guide opens after the first-run setup');[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent==='Entendi, começar!').click();await wait(()=>$('overlay').hidden,'guide closes');};await guia();}
+    if(!$('overlay').hidden){const b=[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent==='Usar o padrão');assert(b,'first-run setup offers to keep defaults');b.click();const guia=async()=>{await wait(()=>!$('overlay').hidden,'guide opens after the first-run setup');[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent==='Fechar').click();await wait(()=>$('overlay').hidden,'guide closes');};await guia();}
     // Leitura de documentos: o arrasto abre o modal, o PDF é lido e só o que o usuário confirma entra no formulário.
     assert($('leitura-banner')&&$('btn-ler-documentos'),'reading entry is a highlighted banner');
     window.ContractoArrasto.receberArrasto({selection_ids:[window.__qaAnexo.ids[0]],names:['cliente.pdf']});
@@ -70,7 +70,7 @@
     await wait(()=>!$('overlay').hidden&&$('modal-corpo').contains($('lista-formularios')),'picker opens as modal with the list');
     checkboxes()[0].click();
     await wait(()=>document.querySelectorAll('#forms-chips .forms-chip').length===1,'chip for the chosen form');
-    [...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Concluir').click();
+    [...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Fechar').click();
     await wait(()=>$('overlay').hidden&&$('card-selecao').contains($('lista-formularios')),'picker closes and gives the list back');
     document.querySelector('#forms-chips .forms-chip button').click();
     await wait(()=>!$('forms-vazio').hidden,'chip remove button clears the selection');
@@ -120,6 +120,7 @@
     assert($('campo-0-detalhe').parentElement.hidden,'conditional field hidden');
     // Regressão: "Limpar" zera pessoas e campos compartilhados; o modo escolhido fica salvo.
     input('campo-global-regime','B');$('btn-limpar-campos').click();
+    const limpa=[...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Limpar campos');assert(limpa,'clear asks before erasing typed data');limpa.click();
     await wait(()=>!window.ContractoEtapa1.composto(),'clear resets composition');
     checkboxes()[1].click();await wait(()=>window.ContractoEtapa1.composto(),'recompose after clear');
     assert($('campo-global-regime').value==='A'&&$('campo-0-nome_completo').value==='','clear resets shared fields and people');
@@ -129,12 +130,14 @@
     input('campo-1-nome_completo','PESSOA QA DOIS');input('campo-1-cpf','11144477735');input('campo-1-endereco','RUA QA');
     input('data-assinatura','14/09/2026');input('local-assinatura','CIDADE QA');
     $('btn-pasta').click();await wait(()=>!$('btn-gerar').disabled,'generation enabled');
+    input('campo-1-cpf','52998224725');await wait(()=>$('btn-gerar').disabled,'repeated CPF blocks');
+    input('campo-1-cpf','11144477735');await wait(()=>!$('btn-gerar').disabled,'distinct CPFs unblock');
     assert($('campo-0-dobro').value==='20,00','backend calculated preview displayed');
-    // Perfis simples: campo do formulário vazio não trava; a lista de pendências oferece "Gerar mesmo assim".
-    input('campo-0-endereco','');await wait(()=>!$('btn-gerar').disabled&&$('pendencias').textContent.includes('opcional'),'optional pending does not block generation');
+    // Perfis simples: campo do formulário vazio não trava; a lista de pendências oferece "Conferir mesmo assim".
+    input('campo-0-endereco','');await wait(()=>!$('btn-gerar').disabled&&$('pendencias').textContent.includes('pendente'),'optional pending does not block generation');
     assert(!$('btn-ver-pendencias').hidden,'pending list stays reachable');
-    $('btn-gerar').click();await wait(()=>[...document.querySelectorAll('#modal-acoes button')].some(b=>b.textContent==='Gerar mesmo assim'),'pending list offers generate anyway');
-    [...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Gerar mesmo assim').click();
+    $('btn-gerar').click();await wait(()=>[...document.querySelectorAll('#modal-acoes button')].some(b=>b.textContent==='Conferir mesmo assim'),'pending list offers check anyway');
+    [...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Conferir mesmo assim').click();
     await wait(()=>!$('tela-conferir').hidden&&$('corpo-conferencia').querySelector('.conf-aviso'),'generate anyway reaches the conference with a notice');
     $('btn-conferir-voltar').click();await wait(()=>$('tela-conferir').hidden,'back to the form');
     input('campo-0-endereco','RUA QA');await wait(()=>!$('btn-gerar').disabled,'form ready again');
@@ -159,13 +162,14 @@
     assert(window.ContractoEtapa2.ocupado(),'ambiguous send blocks duplicates');
     $('btn-retomar').click();
     await wait(()=>$('lista-resultados').children.length===2 && !window.ContractoEtapa2.ocupado(),'generation terminal');
-    assert($('manifesto-resumo').textContent.includes('2 gerado'),'generated manifest');
+    assert($('manifesto-resumo').textContent.includes('Gerados: 2'),'generated manifest');
+    assert($('btn-abrir-pasta').classList.contains('btn-primary'),'Simples highlights Abrir pasta after generating');
     assert($('lista-anexos').textContent.includes('Gerado pelo Contracto'),'generated document has safe metadata');
     const seletorExtra=[...$('lista-docs-extras').querySelectorAll('button')].find(b=>/^(Selecionar|Trocar)$/.test(b.textContent));
     assert(seletorExtra,'conference offers a named extra selector');
     seletorExtra.click();
     await wait(()=>[...$('lista-docs-extras').querySelectorAll('button')].some(b=>b.textContent==='Remover'),'named extra attached');
-    assert($('manifesto-resumo').textContent.includes('1/1 documento(s) extra(s)'),'named extra retained with generated');
+    assert($('manifesto-resumo').textContent.includes('Documentos extras: 1 de 1'),'named extra retained with generated');
     $('btn-finalizar').click();
     await wait(()=>[...document.querySelectorAll('.modal .acoes button')].some(b=>/mesmo assim/.test(b.textContent))||$('lista-resultados').children.length===3,'finalize confirm prompts or terminal');
     const confirmaFinal=[...document.querySelectorAll('.modal .acoes button')].find(b=>/mesmo assim/.test(b.textContent));
@@ -203,7 +207,7 @@
     // Recentes (ADR 0043): o trabalho gerado aparece e Reabrir devolve os dados, perguntando antes de trocar o que está digitado.
     document.querySelector('[data-tela="recentes"]').click();
     await wait(()=>!$('tela-recentes').hidden&&$('lista-recentes').textContent.includes('PESSOA QA'),'recent job listed');
-    $('lista-recentes').querySelector('.btn-primary').click();
+    [...$('lista-recentes').querySelectorAll('button')].find(b=>b.textContent==='Reabrir').click();
     await wait(()=>[...document.querySelectorAll('.modal .acoes button')].some(b=>b.textContent==='Reabrir'),'reopen asks before replacing the typed data');
     [...document.querySelectorAll('.modal .acoes button')].find(b=>b.textContent==='Reabrir').click();
     await wait(()=>!$('tela-inicio').hidden&&$('campo-0-nome_completo')?.value==='PESSOA QA UM','reopen restores the saved data');

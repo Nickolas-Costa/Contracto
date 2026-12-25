@@ -7,11 +7,13 @@
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use base64::Engine;
 use serde_json::{json, Value};
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, DragDropEvent, Manager, RunEvent, Webview, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::UpdaterExt;
@@ -127,6 +129,28 @@ extern "system" {
     fn AllowSetForegroundWindow(processo: u32) -> i32;
 }
 
+#[cfg(windows)]
+#[link(name = "kernel32")]
+extern "system" {
+    fn CreateMutexW(atributos: *const std::ffi::c_void, dono: i32, nome: *const u16) -> *mut std::ffi::c_void;
+    fn GetLastError() -> u32;
+}
+
+/// Primeira instância nesta sessão do Windows? O mutex nomeado fica aberto até o processo sair (a alça
+/// nunca é fechada). Nome diferente do mutex do sidecar, que continua sendo a trava de verdade.
+#[cfg(windows)]
+fn primeira_instancia(nome: &str) -> bool {
+    const JA_EXISTE: u32 = 183; // ERROR_ALREADY_EXISTS
+    let largo: Vec<u16> = nome.encode_utf16().chain(Some(0)).collect();
+    // Se o Windows recusar o mutex, mostra a janela: o sidecar ainda barra a segunda instância.
+    unsafe { CreateMutexW(std::ptr::null(), 0, largo.as_ptr()).is_null() || GetLastError() != JA_EXISTE }
+}
+
+#[cfg(not(windows))]
+fn primeira_instancia(_nome: &str) -> bool {
+    true
+}
+
 /// Roda fora da thread da janela: a janela abre antes do sidecar ficar pronto e os comandos
 /// esperam o backend (`backend()`). O sidecar avisa `already_running` antes de carregar o
 /// servidor, então uma segunda instância sai sem nunca mostrar a janela.
@@ -156,6 +180,7 @@ fn iniciar(app: &AppHandle) -> Result<(), String> {
         std::process::exit(0);
     }
     if evento["event"] == "starting" {
+        // Em geral já visível pelo `on_page_load`; cobre a página lenta e a outra instância que fechava agora.
         if let Some(janela) = app.get_webview_window("main") {
             let _ = janela.show();
         }
@@ -276,11 +301,8 @@ async fn select_output(webview: Webview) -> Value {
     if !autorizada(&webview) {
         return nao_autorizada();
     }
-    let mut d = dialogo(&webview);
-    if let Some(dir) = downloads(&webview) {
-        d = d.set_directory(dir);
-    }
-    selecionar(&webview, "directory", d.blocking_pick_folder()).await
+    // Sem pasta inicial: o Windows reabre a última usada pelo app, em geral a pasta-mãe dos clientes.
+    selecionar(&webview, "directory", dialogo(&webview).blocking_pick_folder()).await
 }
 
 #[tauri::command]
@@ -521,19 +543,46 @@ async fn trabalho_ativo(app: &AppHandle) -> bool {
     })
 }
 
+/// Há dados digitados que ainda não viraram documento? A página informa só o booleano, nunca o dado.
+struct NaoGerado(AtomicBool);
+
+#[tauri::command]
+fn set_unsaved(webview: Webview, ativo: bool, estado: tauri::State<'_, NaoGerado>) -> Value {
+    if !autorizada(&webview) {
+        return nao_autorizada();
+    }
+    estado.0.store(ativo, Ordering::Relaxed);
+    json!({"ok": true})
+}
+
+/// O que perguntar ao fechar: trabalho em andamento pesa mais que dados não gerados; sem nenhum dos dois, fecha direto.
+fn aviso_ao_fechar(trabalho: bool, nao_gerado: bool) -> Option<&'static str> {
+    if trabalho {
+        Some("Há um trabalho em andamento. Se fechar agora, ele será interrompido e pode deixar arquivos temporários na pasta de destino.")
+    } else if nao_gerado {
+        Some("Há dados digitados que ainda não viraram documento. Se fechar agora, eles serão perdidos.")
+    } else {
+        None
+    }
+}
+
 /// Fechar com trabalho ativo encerra o sidecar no meio: sobram a pasta temporária do trabalho e,
-/// numa conversão, um Word oculto segurando o arquivo. Por isso a janela pergunta antes.
+/// numa conversão, um Word oculto segurando o arquivo. Dados ainda não gerados só existem na memória
+/// da página. Nos dois casos a janela pergunta antes.
 fn ao_pedir_fechamento(window: &tauri::Window) {
     let janela = window.clone();
     std::thread::spawn(move || {
-        let fechar = !tauri::async_runtime::block_on(trabalho_ativo(janela.app_handle()))
-            || janela
+        let trabalho = tauri::async_runtime::block_on(trabalho_ativo(janela.app_handle()));
+        let nao_gerado = janela.state::<NaoGerado>().0.load(Ordering::Relaxed);
+        let fechar = aviso_ao_fechar(trabalho, nao_gerado).map_or(true, |aviso| {
+            janela
                 .dialog()
-                .message("Há um trabalho em andamento. Se fechar agora, ele será interrompido e pode deixar arquivos temporários na pasta de destino.")
+                .message(aviso)
                 .title("Contracto")
                 .kind(MessageDialogKind::Warning)
                 .buttons(MessageDialogButtons::OkCancelCustom("Fechar mesmo assim".into(), "Continuar trabalhando".into()))
-                .blocking_show();
+                .blocking_show()
+        });
         if fechar {
             let _ = janela.destroy();
         }
@@ -544,9 +593,11 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(NaoGerado(AtomicBool::new(false)))
         .invoke_handler(tauri::generate_handler![
             request, select_file, select_template, select_output, select_backup, select_documents,
-            import_profile, export_profile, open_result, open_file, get_file, check_update, install_update
+            import_profile, export_profile, open_result, open_file, get_file, check_update, install_update,
+            set_unsaved
         ])
         .on_window_event(|window, evento| match evento {
             WindowEvent::DragDrop(arrasto) => ao_arrastar(window, arrasto),
@@ -558,12 +609,19 @@ fn main() {
         })
         .setup(|app| {
             let titulo = format!("Contracto {}", app.package_info().version);
-            // Oculta até o sidecar confirmar que não é segunda instância (ver `iniciar`).
+            let primeira = primeira_instancia("Local\\ContractoJanela");
+            // A primeira instância aparece quando a página carrega, já com o tema e sem esperar o Python (ADR 0033);
+            // `visible(true)` mostraria um quadro branco antes. A segunda fica oculta até sair (ver `iniciar`).
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title(titulo)
                 .inner_size(1200.0, 850.0)
                 .maximized(true)
                 .visible(false)
+                .on_page_load(move |janela, carga| {
+                    if primeira && matches!(carga.event(), PageLoadEvent::Finished) {
+                        let _ = janela.show();
+                    }
+                })
                 .build()?;
             let app = app.handle().clone();
             std::thread::spawn(move || {
@@ -595,6 +653,22 @@ mod testes {
         for ruim in ["/api/v1/", "/api/v2/x", "/etc/passwd", "/api/v1/a?b=1", "/api/v1/../x y", "api/v1/x"] {
             assert!(!caminho_valido(ruim), "{ruim}");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn mutex_de_janela_so_libera_a_primeira() {
+        let nome = format!("Local\\ContractoTeste{}", std::process::id());
+        assert!(primeira_instancia(&nome));
+        assert!(!primeira_instancia(&nome));
+    }
+
+    #[test]
+    fn fechar_pergunta_so_com_trabalho_ou_dados_nao_gerados() {
+        assert_eq!(aviso_ao_fechar(false, false), None);
+        assert!(aviso_ao_fechar(false, true).is_some_and(|a| a.contains("dados digitados")));
+        // Trabalho em andamento tem prioridade: interromper deixa arquivos temporários.
+        assert!(aviso_ao_fechar(true, true).is_some_and(|a| a.contains("trabalho em andamento")));
     }
 
     #[test]

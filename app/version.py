@@ -1,4 +1,4 @@
 """
 Define a versão do sistema para uso no build e na interface.
 """
-__version__ = "5.13.2"
+__version__ = "5.14.0"

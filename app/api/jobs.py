@@ -37,6 +37,15 @@ class ApiError(Exception):
         super().__init__(message)
 
 
+def _falha(exc):
+    """Erro do trabalho para a tela: sem texto cru do sistema nem caminho (GAP-05)."""
+    if isinstance(exc, ApiError):
+        return Error(code=exc.code, message=exc.message)
+    if isinstance(exc, OSError) or isinstance(exc.__cause__, OSError):
+        return Error(code="write_failed", message="Não foi possível gravar na pasta escolhida. Feche os documentos dela que estiverem abertos ou escolha outra pasta.")
+    return Error(code="job_failed", message="Operação não concluída; confira os documentos e selecione novamente")
+
+
 def capabilities():
     return {"word": binaries.word_status().disponivel,
             "ghostscript": binaries.ghostscript_status().disponivel,
@@ -635,8 +644,7 @@ class Jobs:
                 except Exception as exc:
                     terminal = "cancelled" if job.cancel_event.is_set() else "failed"
                     if terminal == "failed":
-                        failure = Error(code=exc.code if isinstance(exc, ApiError) else "job_failed",
-                                        message=exc.message if isinstance(exc, ApiError) else "Operação não concluída; confira os documentos e selecione novamente")
+                        failure = _falha(exc)
                 finally:
                     if published:
                         self.selections.revoke(registered)

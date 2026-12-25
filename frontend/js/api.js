@@ -3,7 +3,7 @@
  * Contrato nativo (docs/TAURI_CONTRATO.md): comandos com nome fixo e argumentos
  * nomeados — request, select_file, select_template, select_output, select_backup,
  * select_documents, import_profile, export_profile, open_result, open_file,
- * get_file, check_update, install_update. Sob pywebview viram métodos de `pywebview.api` (argumentos
+ * get_file, check_update, install_update, set_unsaved. Sob pywebview viram métodos de `pywebview.api` (argumentos
  * posicionais, na ordem declarada); sob Tauri, `invoke(nome, argumentos)`.
  */
 (function () {
@@ -87,6 +87,8 @@
   const selectDocuments = () => nativo("select_documents");
   const checkUpdate = () => nativo("check_update");
   const installUpdate = () => nativo("install_update");
+  // Há dados digitados que ainda não viraram documento? O shell pergunta antes de fechar a janela.
+  const avisarAoFechar = (ativo) => nativo("set_unsaved", { ativo });
 
   async function activateProfile(nome) {
     return request("POST", "/api/v1/profiles/active", { nome });
@@ -178,6 +180,7 @@
     selectDocuments,
     checkUpdate,
     installUpdate,
+    avisarAoFechar,
     activateProfile,
     backupSystem,
     restoreSystem,

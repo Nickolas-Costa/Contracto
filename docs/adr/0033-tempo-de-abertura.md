@@ -2,7 +2,9 @@
 
 - **Estado:** proposta (6.0). Na 5.10.0: passo 4 feito em `api/jobs.py` (geração, leitura e Etapa 2 sob demanda;
   `import server` ~0,65 s → ~0,44 s) e splash com logo e barra no lugar do esqueleto do passo 3 (ADR 0036).
-  Pendentes: medir nos PCs lentos (1), janela visível na hora (2), cache (5), sidecar menor (6) e `defer` (7).
+  Na 5.14.0: passo 2 feito sem dependência nova (mutex nomeado `Local\ContractoJanela` via `kernel32`; a janela aparece
+  no `on_page_load` da página, já com o tema, em vez de `visible(true)`, que mostraria um quadro branco antes).
+  Pendentes: medir nos PCs lentos (1), cache (5), sidecar menor (6) e `defer` (7).
 - **Data:** 2026-12-04
 
 ## Problema

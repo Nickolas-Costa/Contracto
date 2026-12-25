@@ -137,7 +137,7 @@ function modal() {
     },
     addEventListener: (k, fn) => keyHandlers.push([k, fn]),
   };
-  const window = {};
+  const window = { addEventListener: () => {} }; // ui.js liga o aviso de beforeunload
   vm.runInNewContext(source("ui.js"), { window, document, setTimeout, clearTimeout });
   const ui = window.ContractoUI;
   ui.abrirModal("Título", "corpo", [{ texto: "Ok", primario: true }]);
@@ -169,7 +169,7 @@ async function extrasLifecycle(){
       addEventListener(k,fn){this.handlers[k]=fn;},
       prepend(){},append(...ns){for(const n of ns){n.parentElement=this;this.children.push(n);}},
       replaceChildren(){this.children=[];},
-      querySelector(){return el("input");},
+      querySelector(){return el("input");},closest(){return el("div");},
       querySelectorAll(){const out=[];const walk=n=>{for(const c of n.children||[]){if(["button","input","select","iframe"].includes(c.tag))out.push(c);walk(c);}};walk(this);return out;},
       click(){if(this.handlers.click)this.handlers.click();},
       focus(){}};
@@ -228,7 +228,7 @@ async function extrasLifecycle(){
 async function conversaoConclui(){
  const make=()=>{const e={dataset:{},children:[],style:{},value:'',hidden:false,classList:{toggle(){},add(){},remove(){}},
   addEventListener(k,fn){e[k]=fn},append(...n){e.children.push(...n)},prepend(){},replaceChildren(){e.children=[]},
-  setAttribute(){},removeAttribute(){},querySelector:()=>make(),getBoundingClientRect:()=>({left:0,right:0,top:0,bottom:0})};return e};
+  setAttribute(){},removeAttribute(){},querySelector:()=>make(),closest:()=>make(),getBoundingClientRect:()=>({left:0,right:0,top:0,bottom:0})};return e};
  const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,make());return ids.get(id)};
  const modais=[],progresso={abertos:0,fechados:0};
  const job={job_id:'j1',status:'completed',completed:1,total:1,file_ids:['f1'],files:[{name:'a.pdf',size_bytes:2048,file_id:'f1'}]};

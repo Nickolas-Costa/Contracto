@@ -100,7 +100,6 @@ echo [1/3] Encerrando instancias abertas e limpando builds intermediarios...
 taskkill /F /IM Contracto.exe /FI "USERNAME eq %USERNAME%" 2>nul
 taskkill /F /IM Contracto_sidecar.exe /FI "USERNAME eq %USERNAME%" 2>nul
 if exist build\sidecar rmdir /s /q build\sidecar
-if exist src-tauri\target\release\bundle rmdir /s /q src-tauri\target\release\bundle
 echo.
 
 echo [2/3] Preparando dependencias (Ghostscript local)...

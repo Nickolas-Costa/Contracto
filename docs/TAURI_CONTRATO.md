@@ -23,6 +23,7 @@ métodos de `pywebview.api` com os mesmos argumentos na ordem abaixo.
 | `get_file` | `file_id` | `{ok, base64}` \| `{ok:false, code}` | ≤ 20 MiB; só seleção `file` |
 | `check_update` | — | `{ok, available, version, notes, portable}` \| `{ok:false, code}` | única chamada de rede; a pedido do usuário e, se não desligada em Configurações, uma vez ~8 s após abrir; sob pywebview: `unsupported` |
 | `install_update` | — | `{ok, code}` | recusa com `job_active`; na cópia portátil só abre a página de versões; em caso de sucesso o app fecha |
+| `set_unsaved` | `ativo` | `{ok}` | só um booleano, sem dado de cliente: com ele ligado, fechar a janela pergunta antes (dados digitados que ainda não viraram documento); sob pywebview: `unsupported` |
 
 A página **nunca** recebe caminho, token nem porta. `selection_id`/`file_id` são
 capacidades opacas (`app/api/selections.py`, TTL 1 h).

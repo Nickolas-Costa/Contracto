@@ -5,10 +5,10 @@
   const GUIA = {
     "Passo a passo": [
       ["Escolha o modo", "Simples gera vários formulários de uma vez; Contrato monta o processo completo (1 contrato + formulários); Conversão transforma arquivos avulsos em PDF."],
-      ["Selecione o modelo e preencha", "Informe os dados de cada participante. Nome, CPF, data e local são necessários; os demais campos podem ficar para depois."],
-      ["Defina assinatura e pasta", "Data, local e a pasta onde os documentos serão salvos. Cada trabalho cria a sua própria subpasta."],
+      ["Selecione o modelo e preencha", "Informe os dados de cada participante. No Simples, só nome, CPF, data e local impedem a conferência; os demais campos podem ficar pendentes. No Contrato todos são necessários."],
+      ["Defina assinatura e pasta", "Data, local e a pasta de saída. Os documentos vão direto para esta pasta (no Contrato, para PDF-A dentro dela). Use uma pasta por cliente."],
       ["Confira o resumo (Etapa 2)", "Revise participantes, campos e modelos; clique em um valor para corrigi-lo. Anexe documentos extras (PDF ou RTF) se o processo pedir."],
-      ["Confirme e conclua", "No Contrato, escolha PDF ou PDF/A-2b na Conferência: ao confirmar, os documentos são gerados, convertidos e organizados de uma vez. A Etapa 3 mostra o resultado. Os originais nunca são alterados."]
+      ["Gere os documentos", "No Contrato, escolha PDF ou PDF/A-2b na Conferência: ao clicar em Gerar documentos, eles são gerados, convertidos e organizados de uma vez. A Etapa 3 mostra o resultado. Os originais nunca são alterados."]
     ],
     "Documentos do cliente": [
       ["Abra a leitura", "Escolha o modelo e clique em Ler documentos (faixa no topo), ou simplesmente arraste os arquivos para a janela."],
@@ -23,13 +23,17 @@
       ["F1", "Abre este guia em qualquer tela."],
       ["Esc", "Fecha diálogos e avisos."],
       ["Tab / Shift+Tab", "Percorre campos e botões; Enter ou Espaço aciona."],
+      ["Ctrl+Enter", "Na etapa 1, leva à conferência; na conferência, gera os documentos."],
+      ["Alt+← / Alt+→", "Volta ou avança uma página do formulário."],
+      ["Calendário", "Setas mudam o dia, PageUp/PageDown o mês (com Shift, o ano), Home/End vão ao início ou fim da semana e T volta para hoje."],
+      ["Lista de formulários", "/ vai à busca; ↑ e ↓ percorrem os formulários e Espaço marca."],
       ["Páginas do formulário", "Clique em qualquer aba para ir direto à página; o número ao lado do nome mostra quantos campos faltam nela (✓ quando nada falta)."],
       ["Perfis", "Guarde modelos prontos (campos e formatos) e reutilize em novos trabalhos; faça backup em Configurações."],
       ["Configurações", "Tema claro/escuro, cor de destaque, largura dos quadros, formato de saída padrão e municípios do ITBI."]
     ],
     "Problemas comuns": [
-      ["Campos pendentes", "No modo Simples dá para gerar mesmo assim: a lista de pendências mostra o que falta e oferece Gerar mesmo assim. No modo Contrato todos os campos são necessários."],
-      ["Botão Gerar desativado", "Falta nome, CPF, data, local, pasta de saída ou modelo. Use Revisar campos pendentes para ir direto a cada um."],
+      ["Campos pendentes", "No modo Simples dá para conferir mesmo assim: a lista de pendências mostra o que falta e oferece Conferir mesmo assim. No modo Contrato todos os campos são necessários."],
+      ["Botão Conferir dados desativado", "Falta nome, CPF, data, local, pasta de saída ou modelo; o rodapé diz quantos itens faltam. Use Revisar campos pendentes para ir direto a cada um."],
       ["PDF/A indisponível", "Exige o Ghostscript no computador. Sem ele, use PDF simples."],
       ["RTF/DOC/DOCX não converte", "A conversão depende do Microsoft Word instalado."],
       ["Serviço local indisponível", "Feche e abra o Contracto. Se persistir, rode Diagnóstico e reparo em Configurações."]
@@ -80,7 +84,7 @@
     versao.id = "versao-app";
     versao.textContent = "Consultando versão…";
     wrap.append(versao);
-    window.ContractoUI.abrirModal("Ajuda — Guia do Contracto", wrap, [{ texto: "Fazer tour guiado", aoClicar: () => window.ContractoTour?.iniciar() }, { texto: "Entendi, começar!", primario: true }]);
+    window.ContractoUI.abrirModal("Ajuda — Guia do Contracto", wrap, [{ texto: "Fazer tour guiado", aoClicar: () => window.ContractoTour?.iniciar() }, { texto: "Fechar", primario: true }]);
     window.ContractoAPI?.request("GET", "/api/v1/health").then(r => {
       const el = document.getElementById("versao-app");
       if (!el) return;

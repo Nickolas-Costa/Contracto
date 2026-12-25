@@ -43,7 +43,7 @@
   // Variáveis que só existem com paleta; removidas ao voltar para "Personalizada".
   const VARS = ["--c-bg", "--c-surface", "--c-surface-variant", "--c-border", "--c-control-border", "--c-text", "--c-text-secondary",
     "--c-primary", "--c-on-primary", "--c-primary-hover", "--c-primary-light", "--c-primary-text", "--c-info", "--c-focus",
-    "--c-glass-bg", "--c-glass-border", "--c-impacto", "--c-on-impacto", "--c-impacto-marca"];
+    "--c-impacto", "--c-on-impacto", "--c-impacto-marca"];
 
   function tokens(p, escuro) {
     const [, , clara, escura, imp] = p;
@@ -57,7 +57,6 @@
       "--c-text": marca, "--c-text-secondary": legivel(misturar(marca, fundo, 0.72), sup, 4.5),
       "--c-primary": marca, "--c-on-primary": fundo, "--c-primary-hover": misturar(marca, escuro ? "#FFFFFF" : fundo, 0.85),
       "--c-primary-light": misturar(marca, fundo, escuro ? 0.16 : 0.1), "--c-primary-text": marca, "--c-info": marca,
-      "--c-glass-bg": `color-mix(in srgb, ${sup} 88%, transparent)`, "--c-glass-border": `color-mix(in srgb, ${misturar(marca, fundo, 0.2)} 65%, transparent)`,
       // Impacto em marca fina (progresso, caixa marcada) precisa se destacar do fundo; senão vai a cor da marca.
       "--c-impacto": impacto, "--c-on-impacto": onImp, "--c-impacto-marca": contraste(imp, sup) >= 3 ? imp : marca,
       "--c-focus": contraste(imp, sup) >= 3 ? imp : marca

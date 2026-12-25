@@ -160,9 +160,9 @@ class TestFrontendBase(unittest.TestCase):
         self.assertNotIn('Revisar documentos', html)
         self.assertNotIn('lista-capacidades', html)
         self.assertNotIn('recurso-badge', css)
+        self.assertNotIn("backdrop-filter", css)  # sem vidro: o blur deixava áreas sem repintar no WebView2
         for exigido in ["toolbar-actions", "forms-grid", "form-card", "conf-resumo",
-                        "conf-grid", "profile-menu", "modal-viewer-expandido",
-                        "backdrop-filter"]:
+                        "conf-grid", "profile-menu", "modal-viewer-expandido"]:
             self.assertIn(exigido, css, exigido)
         etapa2 = (RAIZ / "js/etapa2.js").read_text(encoding="utf-8")
         for exigido in ["Abrir no leitor padrão", "Expandir", "alternarExpansao"]:

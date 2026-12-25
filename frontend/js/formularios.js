@@ -109,7 +109,7 @@
     det.className = "profile-menu form-menu";
     const sum = document.createElement("summary");
     sum.className = "btn btn-secondary btn-sm";
-    sum.textContent = "⋯";
+    sum.append(ui().icone("more"));
     sum.setAttribute("aria-label", "Opções do modelo " + nome);
     const box = document.createElement("div");
     box.className = "profile-menu-box";
@@ -125,10 +125,11 @@
       ui().toast(aviso, "success");
       await ctx.recarregar();
     };
-    const opcao = (texto, fn, atual) => {
+    const opcao = (texto, fn, atual, icone) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn btn-secondary btn-sm";
       b.textContent = texto;
+      if (icone) b.prepend(ui().icone(icone));
       if (atual) b.setAttribute("aria-current", "true");
       b.addEventListener("click", () => { det.open = false; fn(); });
       box.append(b);
@@ -144,10 +145,10 @@
       if (!s || s.cancelled) return;
       if (!s.selection_id) { ui().toast("Não foi possível usar este arquivo.", "error"); return; }
       await trocar({file_id: s.selection_id}, nome + " agora usa " + s.name + ".");
-    });
+    }, false, "folder");
     const padrao = versoes[0]?.id || t.version;
     if (padrao && (t.file || t.version !== padrao))
-      opcao("Restaurar padrão", () => trocar({version: padrao}, nome + " voltou ao modelo padrão."));
+      opcao("Restaurar padrão", () => trocar({version: padrao}, nome + " voltou ao modelo padrão."), false, "restart");
     det.append(sum, box);
     return det;
   }
@@ -160,7 +161,7 @@
       const rotulo = document.createElement("span");
       rotulo.textContent = ctx.nome(p);
       const x = document.createElement("button");
-      x.type = "button"; x.textContent = "×";
+      x.type = "button"; x.append(ui().icone("x"));
       x.setAttribute("aria-label", "Remover " + ctx.nome(p));
       x.addEventListener("click", () => {
         if (ctx.ocupado()) return;
@@ -173,7 +174,7 @@
     const n = ul.children.length, $ = id => document.getElementById(id);
     $("forms-vazio").hidden = !!n; $("forms-resumo-texto").hidden = !n;
     $("forms-contagem").textContent = n || "";
-    $("forms-titulo").textContent = n ? n + (n > 1 ? " formulários escolhidos" : " formulário escolhido") : "Quais formulários este atendimento precisa?";
+    $("forms-titulo").textContent = n ? n + (n > 1 ? " formulários escolhidos" : " formulário escolhido") : "De quais formulários este atendimento precisa?";
     // Sem escolha, escolher é a próxima ação (impacto); depois vira secundário e a ação passa a ser preencher.
     $("btn-escolher-formularios").classList.toggle("btn-primary", !n); $("btn-escolher-formularios").classList.toggle("btn-secondary", !!n);
   }
@@ -181,7 +182,7 @@
   // Abre a lista completa (a mesma #forms-origem da página) no modal e a devolve ao card ao fechar.
   function abrir() {
     const origem = document.getElementById("forms-origem"), card = document.getElementById("card-selecao");
-    ui().abrirModal("Escolher formulários", origem, [{texto: "Concluir", primario: true}], () => card.append(origem));
+    ui().abrirModal("Escolher formulários", origem, [{texto: "Fechar", primario: true}], () => { card.append(origem); window.ContractoLeitura?.retomar(); });
     document.getElementById("busca-formularios")?.focus();
   }
   document.getElementById("btn-escolher-formularios").addEventListener("click", abrir);
@@ -199,6 +200,32 @@
   const fechar = alvo => document.querySelectorAll(".form-menu[open]").forEach(m => { if (!alvo || !m.contains(alvo)) m.open = false; });
   document.addEventListener("click", e => fechar(e.target));
   document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(null); });
+
+  // Teclado nos menus ⋯ (formulários e perfis): setas e Home/End percorrem; Esc fecha só o menu e devolve o foco.
+  document.addEventListener("keydown", e => {
+    const det = e.target.closest?.(".form-menu");
+    if (!det) return;
+    if (e.key === "Escape" && det.open) { e.preventDefault(); e.stopPropagation(); det.open = false; det.querySelector("summary").focus(); return; }
+    const itens = [...det.querySelectorAll(".profile-menu-box button:not(:disabled)")], n = itens.length, i = itens.indexOf(e.target);
+    if (!n || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault(); det.open = true;
+    itens[e.key === "Home" ? 0 : e.key === "End" ? n - 1 : i < 0 ? (e.key === "ArrowUp" ? n - 1 : 0) : (i + (e.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
+  }, true);
+  document.addEventListener("focusout", e => { const det = e.target.closest?.(".form-menu[open]"); if (det && !det.contains(e.relatedTarget)) det.open = false; });
+
+  // Lista de formulários: ↑/↓/Home/End entre as caixas, "/" vai à busca, ↓ na busca desce à lista e ↑ na primeira caixa sobe.
+  document.addEventListener("keydown", e => {
+    const busca = document.getElementById("busca-formularios");
+    if (!busca?.checkVisibility()) return;
+    if (e.key === "/" && !e.target.closest("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=true]")) { e.preventDefault(); busca.focus(); return; }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || e.altKey) return;
+    const caixas = [...document.querySelectorAll("#lista-formularios .form-card input")].filter(c => !c.disabled && c.checkVisibility()), i = caixas.indexOf(e.target);
+    if (e.target === busca && e.key === "ArrowDown" && caixas.length) { e.preventDefault(); caixas[0].focus(); return; }
+    if (i < 0) return;
+    e.preventDefault();
+    if (e.key === "ArrowUp" && i === 0) busca.focus();
+    else caixas[e.key === "Home" ? 0 : e.key === "End" ? caixas.length - 1 : Math.min(caixas.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
+  });
 
   window.ContractoFormularios = {montar, sincronizar};
 })();

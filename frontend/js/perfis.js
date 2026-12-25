@@ -12,11 +12,7 @@
     // em memória quando a tela abre; nesse caso o usuário consegue digitar
     // antes da resposta HTTP terminar.
     const search = $("buscar-perfis");
-    if (search && !search.dataset.ligado) {
-      search.dataset.ligado = "1";
-      search.addEventListener("input", renderProfilesManagement);
-      search.oninput = renderProfilesManagement;
-    }
+    if (search) search.oninput = renderProfilesManagement;
     if (ctx.catalogo() && ctx.catalogo().length) {
       renderProfilesManagement();
     }
@@ -92,7 +88,7 @@
       title.textContent = nomeExibicao({ name: nome, nome }) || p.profile_id;
       const badge = document.createElement("span");
       badge.className = "profile-badge";
-      badge.textContent = modoDe(p) === "formulario_simples" ? "Formulário Simples" : "Contrato Completo";
+      badge.textContent = modoDe(p) === "formulario_simples" ? "Simples" : "Contrato";
       titleGroup.append(title, badge);
       if (ativo && nome === ativo) {
         const on = document.createElement("span");
@@ -102,8 +98,10 @@
       }
       const details = document.createElement("p");
       details.className = "hint profile-item-meta";
-      const campos = p.campos_entrada || p.fields || [];
-      details.textContent = `${campos.length} campos · ${p.formato_saida || "PDF/A-2b"} · até ${p.max_participantes || 4} participantes`;
+      // Mesma contagem do Editar: data e local de assinatura não contam (VIS-16).
+      const campos = (p.campos_entrada || p.fields || []).filter(c => !["data_assinatura", "local_assinatura"].includes(c.id));
+      const maxPart = p.max_participantes || 4;
+      details.textContent = `${campos.length === 1 ? "1 campo" : campos.length + " campos"} · ${p.formato_saida || "PDF/A-2b"} · ${maxPart === 1 ? "1 participante" : "até " + maxPart + " participantes"}`;
       texto.append(titleGroup, details);
 
       const actionsGroup = document.createElement("div");
@@ -118,21 +116,20 @@
       menu.className = "profile-menu form-menu";
       const sum = document.createElement("summary");
       sum.className = "btn btn-secondary btn-sm";
-      sum.textContent = "⋯";
+      sum.append(window.ContractoUI.icone("more"));
       sum.setAttribute("aria-label", "Mais ações de " + nome);
       sum.setAttribute("aria-haspopup", "true");
       sum.setAttribute("aria-expanded", "false");
       menu.addEventListener("toggle", () => sum.setAttribute("aria-expanded", String(menu.open)));
-      menu.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; sum.focus(); } });
       menu.append(sum);
       const menuBox = document.createElement("div");
       menuBox.className = "profile-menu-box";
-      const acoes = [["Duplicar", () => duplicarPerfilModal(p)], ["Exportar", () => exportarPerfilModal(p)], ["Excluir", () => excluirPerfilModal(p)]];
-      if (nome !== ativo) acoes.unshift(["Ativar", () => ativarPerfil(nome)]);
-      acoes.forEach(([rot, fn]) => {
+      const acoes = [["Duplicar", () => duplicarPerfilModal(p), "copy"], ["Exportar", () => exportarPerfilModal(p), "download"], ["Excluir", () => excluirPerfilModal(p), "trash"]];
+      if (nome !== ativo) acoes.unshift(["Ativar", () => ativarPerfil(nome), "check"]);
+      acoes.forEach(([rot, fn, ico]) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "btn btn-secondary btn-sm";
-        b.textContent = rot;
+        b.textContent = rot; b.prepend(window.ContractoUI.icone(ico));
         if (rot === "Excluir") { b.classList.add("btn-danger"); menuBox.append(Object.assign(document.createElement("hr"), {className: "menu-divisoria"})); }
         b.addEventListener("click", () => { menu.open = false; fn(); });
         menuBox.append(b);
@@ -175,7 +172,7 @@
     const entrada = document.createElement("input");
     entrada.id = "dup-nome-input";
     entrada.autocomplete = "off";
-    entrada.value = nomeAtual + " (Cópia)";
+    entrada.value = nomeAtual + " (cópia)";
     campo.append(rotulo, entrada);
     wrap.append(dica, campo);
     window.ContractoUI.abrirModal("Duplicar perfil", wrap, [
@@ -188,7 +185,7 @@
           if (!novoNome) return;
           const r = await window.ContractoAPI.duplicateProfile(nomeAtual, novoNome);
           if (r.status === 200 || r.status === 201) {
-            window.ContractoUI.toast(`Perfil "${novoNome}" criado com sucesso!`, "success");
+            window.ContractoUI.toast(`Perfil "${novoNome}" criado.`, "success");
             await carregarTelaPerfis();
           } else {
             window.ContractoUI.toast(r.data?.message || "Erro ao duplicar perfil.", "error");
@@ -204,7 +201,7 @@
       { texto: "Cancelar", primario: false },
       {
         texto: "Excluir definitivamente",
-        primario: true,
+        perigo: true,
         aoClicar: async () => {
           const r = await window.ContractoAPI.deleteProfile(nome);
           if (r.status === 200) {
@@ -247,7 +244,7 @@
             if (r.cancelled) return;
             if (r.ok) window.ContractoUI.toast(`Perfil "${nome}" salvo em .json.`, "success");
             else window.ContractoUI.toast("Não foi possível salvar o arquivo.", "error");
-          } catch (_) { window.ContractoUI.toast("Falha ao salvar o arquivo.", "error"); }
+          } catch (_) { window.ContractoUI.toast("Não foi possível salvar o arquivo. Tente de novo.", "error"); }
         }
       },
       {
@@ -257,7 +254,7 @@
           const area = wrap.querySelector("#json-export-area");
           area.select();
           navigator.clipboard.writeText(jsonStr);
-          window.ContractoUI.toast("JSON copiado para a área de transferência!", "success");
+          window.ContractoUI.toast("JSON copiado para a área de transferência.", "success");
         }
       },
       { texto: "Fechar", primario: false }
@@ -270,7 +267,7 @@
       <div class="field-grid">
         <div class="field">
           <label for="novo-nome">Nome do perfil</label>
-          <input id="novo-nome" placeholder="Ex: Novo Formulário" autocomplete="off">
+          <input id="novo-nome" placeholder="Ex.: Novo formulário" autocomplete="off">
         </div>
         <div class="field">
           <label for="novo-modo">Modo de fluxo</label>
@@ -309,7 +306,7 @@
           const dados = { nome, modo_fluxo: modo, formato_saida: formato, max_participantes: maxPart, campos_entrada: [] };
           const r = await window.ContractoAPI.createProfile(dados);
           if (r.status === 200 || r.status === 201) {
-            window.ContractoUI.toast(`Perfil "${nome}" criado!`, "success");
+            window.ContractoUI.toast(`Perfil "${nome}" criado.`, "success");
             await carregarTelaPerfis();
           } else {
             window.ContractoUI.toast(r.data?.message || "Erro ao criar perfil.", "error");
@@ -322,9 +319,9 @@
   function importarPerfilModal() {
     const wrap = document.createElement("div");
     wrap.innerHTML = `
-      <p class="hint">Cole a estrutura JSON do perfil que deseja importar:</p>
-      <div class="field" style="margin-top:10px;">
-        <textarea id="import-json-area" rows="10" placeholder='{ "nome": "Novo Perfil", "modo_fluxo": "contrato", ... }' style="font-family:monospace; font-size:0.85rem;"></textarea>
+      <div class="field">
+        <label for="import-json-area">Ou cole o conteúdo do arquivo .json do perfil</label>
+        <textarea id="import-json-area" rows="10" placeholder='{ "nome": "Novo perfil", "modo_fluxo": "contrato", ... }'></textarea>
       </div>
     `;
     window.ContractoUI.abrirModal("Importar perfil JSON", wrap, [
@@ -336,13 +333,13 @@
             const r = await window.ContractoAPI.importProfile();
             if (r.cancelled) return;
             if (r.ok) {
-              window.ContractoUI.toast(`Perfil "${r.nome}" importado com sucesso!`, "success");
+              window.ContractoUI.toast(`Perfil "${r.nome}" importado.`, "success");
               await ctx.recarregarCatalogo();
               await carregarTelaPerfis();
             } else {
               window.ContractoUI.toast("Arquivo inválido: selecione um .json de perfil.", "error");
             }
-          } catch (_) { window.ContractoUI.toast("Falha ao importar o arquivo.", "error"); }
+          } catch (_) { window.ContractoUI.toast("Não foi possível importar o arquivo. Tente de novo.", "error"); }
         }
       },
       { texto: "Cancelar", primario: false },
@@ -356,10 +353,10 @@
             const parsed = JSON.parse(text);
             const r = await window.ContractoAPI.createProfile(parsed);
             if (r.status === 200 || r.status === 201) {
-              window.ContractoUI.toast(`Perfil "${parsed.nome || 'Importado'}" importado com sucesso!`, "success");
+              window.ContractoUI.toast(`Perfil "${parsed.nome || 'Importado'}" importado.`, "success");
               await carregarTelaPerfis();
             } else {
-              window.ContractoUI.toast(r.data?.message || "Falha na validação do perfil importado.", "error");
+              window.ContractoUI.toast(r.data?.message || "Não foi possível importar: o arquivo não é um perfil do Contracto (.json).", "error");
             }
           } catch (e) {
             window.ContractoUI.toast("JSON inválido: " + e.message, "error");
@@ -413,7 +410,7 @@
     });
     const lista = document.createElement("ul");
     lista.className = "perfil-resumo-secoes";
-    Object.entries(secoes).forEach(([s, n]) => { const li = document.createElement("li"); li.textContent = s + " — " + n + (n === 1 ? " campo" : " campos"); lista.append(li); });
+    Object.entries(secoes).forEach(([s, n]) => { const li = document.createElement("li"); li.textContent = s + ": " + n + (n === 1 ? " campo" : " campos"); lista.append(li); });
     const campo = document.createElement("details");
     campo.className = "field perfil-avancado";
     const sumario = document.createElement("summary");
@@ -425,17 +422,20 @@
     const area = document.createElement("textarea");
     area.id = "edit-json-area";
     area.rows = 12;
-    area.style.fontFamily = "monospace";
-    area.style.fontSize = "0.85rem";
     area.value = jsonStr;
     area.setAttribute("aria-label", "JSON completo do perfil");
     campo.append(area);
     wrap.append(dica, grade, resumo, lista, campo);
-    window.ContractoUI.abrirModal("Editar perfil", wrap, [
+    // Fechar com alterações pede confirmação (GAP-02); "Salvar" fecha só depois de dar certo.
+    const estado = () => [...wrap.querySelectorAll("input, select, textarea")].map(e => e.value).join("\u0000");
+    const inicial = estado();
+    let salvo = false;
+    const abrir = () => window.ContractoUI.abrirModal("Editar perfil", wrap, [
       { texto: "Cancelar", primario: false },
       {
         texto: "Salvar alterações",
         primario: true,
+        manter: true,
         aoClicar: async () => {
           const text = wrap.querySelector("#edit-json-area").value.trim();
           try {
@@ -451,7 +451,8 @@
             const nomeOriginal = p.nome || p.name;
             const r = await window.ContractoAPI.updateProfile(nomeOriginal, parsed);
             if (r.status === 200) {
-              window.ContractoUI.toast(`Perfil "${parsed.nome || nomeOriginal}" atualizado com sucesso!`, "success");
+              salvo = true; window.ContractoUI.fecharModal();
+              window.ContractoUI.toast(`Perfil "${parsed.nome || nomeOriginal}" atualizado.`, "success");
               await carregarTelaPerfis();
             } else {
               window.ContractoUI.toast(r.data?.message || "Erro ao salvar alterações no perfil.", "error");
@@ -461,7 +462,14 @@
           }
         }
       }
-    ]);
+    ], () => {
+      // Adiado: o fecharModal em curso ainda limpa o estado do diálogo que está saindo.
+      if (!salvo && estado() !== inicial) setTimeout(() => window.ContractoUI.abrirModal("Descartar alterações?", "As alterações neste perfil ainda não foram salvas.", [
+        { texto: "Continuar editando", aoClicar: () => setTimeout(abrir) },
+        { texto: "Descartar", perigo: true }
+      ]));
+    });
+    abrir();
   }
 
   async function ativarPerfil(nome) {
@@ -502,13 +510,8 @@
     const btnRestore = $("btn-restaurar-perfis");
     if (btnRestore && !btnRestore.dataset.ligado) { btnRestore.dataset.ligado = "1"; btnRestore.addEventListener("click", restaurarPerfis); }
     const busqPerfil = $("buscar-perfis");
-    if (busqPerfil && !busqPerfil.dataset.gerenciado) {
-      busqPerfil.dataset.gerenciado = "1";
-      busqPerfil.addEventListener("input", renderProfilesManagement);
-      // Também use a propriedade DOM: alguns hosts WebView restauram a árvore
-      // durante a primeira navegação entre telas e podem descartar listeners.
-      busqPerfil.oninput = renderProfilesManagement;
-    }
+    // Propriedade e não listener: religar não duplica a renderização (TEC-19).
+    if (busqPerfil) busqPerfil.oninput = renderProfilesManagement;
   }
 
   window.ContractoPerfis = { iniciar: (contexto) => { ctx = contexto; }, ligar, carregarTela: carregarTelaPerfis };
