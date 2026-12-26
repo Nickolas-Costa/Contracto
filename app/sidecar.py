@@ -120,4 +120,6 @@ if __name__ == "__main__":
     # O pipe do Rust é UTF-8; sem isso o Windows usa a página de código local e caminhos com acento quebram.
     sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
+    from utils.logger import configurar_logger
+    configurar_logger()  # aqui e não em main(): os testes chamam main() e não devem gravar no app.log real
     main()

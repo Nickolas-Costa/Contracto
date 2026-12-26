@@ -197,8 +197,29 @@ html{scroll-padding-top:96px;scroll-padding-bottom:140px;overflow-x:hidden}
 @media(max-width:960px){.workspace{grid-template-columns:minmax(0,1fr)}.summary{position:static}.summary-help{display:none}.summary dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}.summary dt{margin:0}.summary dd{margin:0 0 8px}}
 @media(max-width:720px){#app{padding:0 16px 24px}.toolbar{gap:12px}.toolbar nav{order:3;flex-wrap:wrap}.toolbar button{padding:8px 10px}.page-heading{flex-direction:column;align-items:flex-start;gap:16px}h1{font-size:25px}.card{padding:18px}.field-grid,#lista-formularios,.profile-list{grid-template-columns:minmax(0,1fr)}.stepper{gap:10px}.stepper .step-divider{width:12px}.stepper button{font-size:12px}.card-header{flex-wrap:wrap}.form-actions{position:static}.form-actions-etapa1 .action-botoes{margin-left:0;width:100%}.form-actions-etapa1 .action-botoes .btn{flex:1}.doc-extra-linha{flex-wrap:wrap}.doc-extra-rotulo{min-width:0;flex-basis:100%}.folder-picker{flex-wrap:wrap}.folder-picker input{flex-basis:100%}.documento-linha,.result-row{align-items:flex-start;flex-direction:column}.modal-viewer #modal-corpo{padding:12px}.pdf-preview{height:60dvh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.spinner{animation:none;border-top-color:var(--c-border)}.skeleton span{animation:none}}
-/* Fase 4 (DESIGN.md §4): limite de largura vindo de tamanho_quadros. */
-#telas>section{max-width:var(--largura-quadros,100%);margin-inline:auto}
+/* Densidade da tela inicial (Configurações › Aparência); Confortável é o padrão. :not([hidden]) para a grade não vencer o hidden das telas. */
+#telas>section{max-width:1080px;margin-inline:auto}
+:root[data-densidade="duas_colunas"] #telas>section{max-width:1400px}
+.leitura-curta{display:none}
+:root[data-densidade="compacta"] #tela-inicio:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}
+:root[data-densidade="compacta"] #tela-inicio>*{grid-column:1/-1}
+:root[data-densidade="compacta"] #tela-inicio>.page-heading{grid-column:1;margin:14px 0}
+:root[data-densidade="compacta"] #tela-inicio>.page-heading .hint,:root[data-densidade="compacta"] .leitura-banner-icone,:root[data-densidade="compacta"] .leitura-longa{display:none}
+:root[data-densidade="compacta"] .inicio-apoio{display:contents}
+:root[data-densidade="compacta"] .faixa-continuar{grid-column:2;grid-row:1;margin:0;padding:5px 6px 5px 14px;border-radius:999px}
+:root[data-densidade="compacta"] .faixa-continuar>span{max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-densidade="compacta"] .leitura-banner{flex-wrap:nowrap;margin-bottom:14px;padding:8px 10px 8px 16px;border-style:dashed;background:var(--c-surface)}
+:root[data-densidade="compacta"] .leitura-banner-texto{flex-basis:auto;order:0}
+:root[data-densidade="compacta"] .leitura-curta{display:block}
+:root[data-densidade="duas_colunas"] #tela-inicio:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:24px;align-items:start}
+:root[data-densidade="duas_colunas"] #tela-inicio>.page-heading{grid-column:1/-1}
+:root[data-densidade="duas_colunas"] #tela-inicio>.workspace{grid-column:1;grid-row:2}
+:root[data-densidade="duas_colunas"] .inicio-apoio{grid-column:2;grid-row:2;position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+:root[data-densidade="duas_colunas"] .inicio-apoio>*{margin:0}
+:root[data-densidade="duas_colunas"] .faixa-continuar{flex-wrap:wrap}
+:root[data-densidade="duas_colunas"] .leitura-banner{border-style:dashed}
+@media(max-width:960px){:root[data-densidade="duas_colunas"] #tela-inicio:not([hidden]){display:block}:root[data-densidade="duas_colunas"] .inicio-apoio{position:static;margin-bottom:20px}}
+@media(max-width:720px){:root[data-densidade="compacta"] .faixa-continuar{grid-column:1/-1;grid-row:auto;margin-bottom:14px}}
 /* Modo Conversão: dropzone central estilo PDFCreator. */
 .dropzone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 24px;margin:8px 0 4px;border:2px dashed var(--c-control-border);border-radius:12px;background:var(--c-surface-variant);cursor:pointer;text-align:center}
 .dropzone:hover{border-color:var(--c-primary)}
@@ -278,7 +299,7 @@ html{scroll-padding-top:96px;scroll-padding-bottom:140px;overflow-x:hidden}
 .guia-abas button[aria-selected="true"]{background:var(--c-primary);color:var(--c-on-primary);box-shadow:var(--shadow-sm)}
 .guia-painel{display:grid;gap:12px;animation:entrar .22s ease}
 .guia-passo{display:flex;gap:14px;align-items:flex-start}
-.guia-num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--c-on-primary);background:var(--c-primary)}
+.guia-num .ico{width:16px;height:16px}.guia-num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--c-on-primary);background:var(--c-primary)}
 .guia-passo strong{display:block}.guia-passo p{margin:2px 0 0;color:var(--c-text-secondary);font-size:13px}
 .guia-passo+.guia-passo{position:relative}
 .guia-lista{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;align-items:center}
@@ -419,7 +440,7 @@ body:has(#splash:not([hidden])) #app{visibility:hidden}
 #card-selecao.forms-simples>.card-header{display:none}
 .forms-banner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .forms-banner-icone{grid-row:span 1;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--c-primary);color:var(--c-on-primary)}
-.forms-banner-icone .ico{width:28px;height:28px;stroke-width:1.8}.forms-banner-icone b{font-size:22px;font-weight:800}.forms-banner-icone:has(b:not(:empty)) .ico{display:none}
+.forms-banner-icone .ico{width:28px;height:28px;stroke-width:1.8}.forms-banner-icone b{font-size:22px;font-weight:800}.forms-banner-icone:has(b:not(:empty)) .ico{display:none}.forms-banner-icone b:empty{display:none}
 .forms-banner-texto h3{margin:0;font-size:17px}.forms-banner-texto .hint{margin:2px 0 0}
 .forms-banner .forms-chips{grid-column:1/-1;margin:10px 0 0}
 @media(max-width:720px){.forms-banner{grid-template-columns:auto minmax(0,1fr)}.forms-banner>.btn{grid-column:1/-1}}

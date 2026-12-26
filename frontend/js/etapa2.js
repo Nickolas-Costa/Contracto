@@ -10,7 +10,7 @@
   let filaConhecida=[];
   let eraEnvio=0;
   const online=()=>window.ContractoApp?.pronto() || false;
-  let capabilities=null, formatoPadrao=null, formatoEscolhido=false, sincronizarFormato=null;
+  let capabilities=null, formatoPadrao=null, formatoEscolhido=false, sincronizarFormato=null, sincronizarTipo=null;
   const originLabel={generated:"Gerado pelo Contracto",attachment:"Anexo do trabalho",imported:"PDF importado"};
 
   function status(state,message,detail="") {
@@ -68,7 +68,7 @@
     } catch(_){}
     renderForms();renderExtras();
     $("formato-saida").disabled=busy;
-    sincronizarFormato?.();
+    sincronizarFormato?.();sincronizarTipo?.();
     $("btn-cancelar").hidden=!active;
     $("btn-cancelar").disabled=!online()||!active||active.cancelRequested;
     // "Recuperar andamento" só existe quando há andamento real: envio
@@ -510,6 +510,7 @@
     const btnFila=$("btn-fila");
     if(btnFila)btnFila.addEventListener("click",()=>painelFila());
     sincronizarFormato=window.ContractoUI.segmentar?.($("formato-saida"),"Formato de saída");
+    if($("anexo-tipo"))sincronizarTipo=window.ContractoUI.segmentar?.($("anexo-tipo"),"Tipo do documento");
     $("formato-saida").addEventListener("change",()=>{formatoEscolhido=true;alterarProcesso();atualizar();});
     carregarFormatoPadrao();
     document.addEventListener("visibilitychange",()=>{if(!document.hidden&&active&&failures>=1)poll();});

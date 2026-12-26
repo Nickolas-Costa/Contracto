@@ -3,6 +3,9 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Atualização v5.16.0:** densidade da tela inicial (Compacta, Confortável, Duas colunas) no lugar da largura dos quadros,
+> seletores de até 4 opções em pílulas, sugestão de Aparência na primeira abertura, "Manter dados para nova edição", sidecar volta a gravar `app.log`.
+
 > **Atualização v5.15.0:** "perfil" vira "modelo", cidade padrão perguntada após o guia (sem cidade de fábrica), erro de formato
 > no Simples pede correção, PDF/A sem Ghostscript bloqueia com aviso, rascunho gravado antes de atualizar.
 

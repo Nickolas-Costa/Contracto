@@ -22,7 +22,7 @@
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="i-generate" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v9M8 12l4 4 4-4"/></symbol>
-<symbol id="i-forms" viewBox="0 0 24 24"><path d="M9 3h8a2 2 0 0 1 2 2v12"/><path d="M7 7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM8.5 12h4M8.5 16h4"/></symbol>
+<symbol id="i-forms" viewBox="0 0 24 24"><path d="M8 7V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><path d="M7 7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM8.5 12h4M8.5 16h4"/></symbol>
 <symbol id="i-contract" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 11h4M8 17c1.2-1.6 2-1.6 2.6 0s1.6 1.6 2.6 0 1.4-1 2.8 0"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
@@ -80,6 +80,7 @@
       <div class="page-heading">
         <div><h1>Um novo documento começa aqui</h1><p class="hint">Escolha o modelo e preencha os dados. Os campos com * são obrigatórios.</p></div>
       </div>
+      <div class="inicio-apoio">
       <div class="faixa-continuar" id="faixa-continuar" role="region" aria-label="Continuar o último trabalho" hidden>
         <svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-clock"/></svg>
         <span>Continuar o último: <strong id="faixa-continuar-texto"></strong></span>
@@ -89,12 +90,14 @@
       <aside class="leitura-banner" id="leitura-banner" aria-label="Leitura de documentos do cliente">
         <span class="leitura-banner-icone" aria-hidden="true"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-doc"/></svg></span>
         <div class="leitura-banner-texto">
-          <strong>Preencha mais rápido com os documentos do cliente</strong>
-          <span>Arraste aqui o RG, a CNH, o cartão CNPJ, comprovantes ou formulários anteriores (PDF, RTF, DOC, DOCX). O Contracto lê os dados, mostra ao lado do documento e só preenche o que você confirmar.</span>
+          <strong class="leitura-curta">Arraste aqui os documentos do cliente</strong>
+          <strong class="leitura-longa">Preencha mais rápido com os documentos do cliente</strong>
+          <span class="leitura-longa">Arraste aqui o RG, a CNH, o cartão CNPJ, comprovantes ou formulários anteriores (PDF, RTF, DOC, DOCX). O Contracto lê os dados, mostra ao lado do documento e só preenche o que você confirmar.</span>
         </div>
         <button class="btn btn-secondary" id="btn-ler-documentos" type="button"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-upload"/></svg>Ler documentos</button>
         <button class="btn btn-secondary" id="leitura-desfazer" type="button" hidden>Desfazer última leitura</button>
       </aside>
+      </div>
       <div class="workspace"><div class="workspace-main">
       <div class="card" id="card-selecao">
         <div class="card-header">
@@ -154,7 +157,7 @@
         <div class="action-status"><span class="pendencias" id="pendencias" role="status"></span>
         <div class="action-row">
           <button class="btn btn-secondary btn-revisar" id="btn-ver-pendencias" type="button" hidden><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#i-warning"/></svg>Revisar campos pendentes</button>
-          <label class="checkbox-inline"><input type="checkbox" id="chk-preservar-dados"> Preservar dados após gerar</label>
+          <label class="checkbox-inline"><input type="checkbox" id="chk-preservar-dados"> Manter dados para nova edição</label>
         </div></div>
         <div class="action-botoes">
         <button class="btn btn-secondary" id="btn-limpar-campos" type="button">Limpar campos</button>
@@ -360,8 +363,9 @@
             </div>
           </div>
           <div class="field">
-            <label for="cfg-tamanho">Largura dos quadros</label>
-            <select id="cfg-tamanho"><option value="Pequeno">Pequeno</option><option value="Médio">Médio</option><option value="Grande">Grande</option></select>
+            <label for="cfg-densidade">Densidade da tela inicial</label>
+            <select id="cfg-densidade"><option value="compacta">Compacta</option><option value="confortavel">Confortável</option><option value="duas_colunas">Duas colunas</option></select>
+            <p class="field-note">Compacta sobe o formulário; Duas colunas põe a leitura e o último trabalho ao lado.</p>
           </div>
         </div>
         </div>

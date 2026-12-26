@@ -3,6 +3,20 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.16.0] - 2026-12-26
+
+### Adicionado
+- Densidade da tela inicial em Aparência (`densidade`), no lugar de "Largura dos quadros": Compacta (título "Novo trabalho", Continuar em pílula ao lado do título, leitura numa linha), Confortável (a atual) e Duas colunas (Continuar e leitura numa coluna lateral fixa, até 1400 px). Abaixo de 960 px tudo volta a uma coluna.
+- Seletores com até 4 opções viram pílulas, como o seletor de modos (Configurações e tipo de anexo).
+- Primeira abertura: depois da cidade padrão, o app sugere (sem obrigar) abrir Aparência para escolher paleta e densidade.
+
+### Alterado
+- "Preservar dados após gerar" passa a se chamar "Manter dados para nova edição".
+
+### Corrigido
+- O app Tauri não gravava `app.log` desde a troca de shell: o sidecar nunca configurava o arquivo de log. A leitura de documentos agora registra, sem valores nem nomes de arquivo, quando um arquivo falha ou não rende campos.
+- Ícones: "Problemas comuns" da Ajuda usam o ícone de aviso no lugar de "?", e o ícone de formulários fica centrado no quadro.
+
 ## [5.15.0] - 2026-12-26
 
 ### Alterado

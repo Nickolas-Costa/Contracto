@@ -26,7 +26,16 @@
     assert(!botao('Usar o padrão')&&!document.querySelector('.ini-local').value,'no factory city and no skip');
     botao('Salvar e continuar').click();assert(!$('overlay').hidden&&!$('ini-local-erro').hidden,'city is required');
     document.querySelector('.ini-local').value='CIDADE QA-CE';document.querySelector('.ini-prefeitura').value='CIDADE QA-CE';document.querySelector('.ini-comarca').value='CIDADE QA-CE';botao('Salvar e continuar').click();
-    await wait(()=>$('overlay').hidden&&$('local-assinatura').value==='CIDADE QA-CE','saved city fills the signing place');
+    await wait(()=>$('local-assinatura').value==='CIDADE QA-CE'&&botao('Abrir Aparência'),'saved city fills the signing place and appearance is suggested');
+    assert(botao('Agora não'),'appearance suggestion is optional');botao('Abrir Aparência').click();
+    await wait(()=>!$('tela-config').hidden&&document.querySelector('#cfg-densidade+.modos-seletor [data-valor=compacta]'),'appearance opens with density pills');
+    assert(!document.querySelector('#tela-config select:not([hidden])#cfg-tema'),'small selects become pills');
+    const pilula=v=>document.querySelector('#cfg-densidade+.modos-seletor [data-valor='+v+']');
+    pilula('compacta').click();$('btn-cfg-salvar').click();
+    await wait(()=>document.documentElement.dataset.densidade==='compacta'&&document.querySelector('#tela-inicio h1').textContent==='Novo trabalho','compact density applies with the short title');
+    pilula('confortavel').click();$('btn-cfg-salvar').click();
+    await wait(()=>document.documentElement.dataset.densidade==='confortavel','comfortable density restores the layout');
+    window.ContractoUI.mostrarTela('inicio');await wait(()=>!$('tela-inicio').hidden&&$('overlay').hidden,'back to the start screen');
     // Leitura de documentos: o arrasto abre o modal, o PDF é lido e só o que o usuário confirma entra no formulário.
     assert($('leitura-banner')&&$('btn-ler-documentos'),'reading entry is a highlighted banner');
     window.ContractoArrasto.receberArrasto({selection_ids:[window.__qaAnexo.ids[0]],names:['cliente.pdf']});

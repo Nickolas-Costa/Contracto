@@ -25,7 +25,7 @@ _DEFAULTS = {
     "perfil_ativo": "MCMV",
     "formularios_basicos_selecionados": [],
     "local_padrao": "",              # perguntado na primeira abertura, logo depois do guia
-    "tamanho_quadros": "Médio",     # "Pequeno", "Médio", "Grande"
+    "densidade": "confortavel",     # tela inicial: "compacta", "confortavel", "duas_colunas" (substitui tamanho_quadros)
     "primeira_execucao": True,
     "verificar_atualizacoes": True,  # consulta o GitHub alguns segundos após abrir
     "salvar_arquivo_contracto": True,  # cópia dos dados (.contracto) ao lado dos documentos gerados

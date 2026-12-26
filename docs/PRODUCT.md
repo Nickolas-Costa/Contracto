@@ -24,7 +24,7 @@ Princípio central:
    cria a estrutura de pastas padronizada.
 2. **Simples (Formulários Únicos, v4.5.9+ multi-seleção)** — emissão rápida:
    seletor `✓ Formulários selecionados: N` com checkboxes, composição via
-   `profile_composer.combinar_perfis`, `[x] Preservar dados para Reutilizar`
+   `profile_composer.combinar_perfis`, `[x] Manter dados para nova edição`
    para emitir em sequência sem redigitar.
 
 ## Modelos oficiais suportados

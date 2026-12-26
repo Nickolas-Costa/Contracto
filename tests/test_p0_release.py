@@ -131,10 +131,10 @@ class TestP0Release(unittest.TestCase):
     def test_settings_restore_and_active_and_backup(self):
         status, cfg = self.http("/api/v1/settings")
         self.assertEqual(status, 200)
-        status, cfg2 = self.http("/api/v1/settings", {"local_padrao": "TESTE-XX", "tamanho_quadros": "Grande"})
+        status, cfg2 = self.http("/api/v1/settings", {"local_padrao": "TESTE-XX", "densidade": "compacta"})
         self.assertEqual(status, 200)
         self.assertEqual(cfg2["local_padrao"], "TESTE-XX")
-        self.assertEqual(cfg2["tamanho_quadros"], "Grande")
+        self.assertEqual(cfg2["densidade"], "compacta")
         status, restaurado = self.http("/api/v1/settings/restore", {})
         self.assertEqual(status, 200)
         self.assertEqual(restaurado["local_padrao"], "")  # sem cidade de fábrica
@@ -149,7 +149,7 @@ class TestP0Release(unittest.TestCase):
         raiz = Path(__file__).resolve().parent.parent / "frontend"
         html = (raiz / "index.html").read_text(encoding="utf-8")
         for exigido in ["chk-preservar-dados", "btn-backup-perfis",
-                        "btn-restaurar-perfis", "btn-cfg-restaurar", 'id="cfg-tamanho"',
+                        "btn-restaurar-perfis", "btn-cfg-restaurar", 'id="cfg-densidade"',
                         'id="cfg-formato"']:
             self.assertIn(exigido, html, exigido)
         # Foto 6: seção Sobre saiu da Config; a versão vive no modal de Ajuda.

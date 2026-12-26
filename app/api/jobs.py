@@ -455,8 +455,13 @@ class Jobs:
                 item.update(paginas=len(leitura.paginas),
                             participante=pdf_extraction.propor(leitura, combinado.perfil, "participante", regras),
                             compartilhado=pdf_extraction.propor(leitura, combinado.perfil, "compartilhado", regras))
+                if not item["participante"] and not item["compartilhado"]:
+                    obter_logger("leitura").warning(
+                        "Leitura sem campos: %d página(s), %d campo(s) AcroForm, %d página(s) por OCR, formulário reconhecido=%s, %d modelo(s).",
+                        len(leitura.paginas), len(leitura.campos), len(leitura.ocr), bool(leitura.formulario), len(profiles))
             except pdf_extraction.ExtracaoErro as exc:
                 item["erro"] = str(exc)
+                obter_logger("leitura").warning("Leitura falhou: %s (%s)", exc, type(exc.__cause__).__name__ if exc.__cause__ else "-")
             arquivos.append(item)
         return {"arquivos": arquivos}
 

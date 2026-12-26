@@ -29,7 +29,7 @@
       ["Lista de formulários", "/ vai à busca; ↑ e ↓ percorrem os formulários e Espaço marca."],
       ["Páginas do formulário", "Clique em qualquer aba para ir direto à página; o número ao lado do nome mostra quantos campos faltam nela (✓ quando nada falta)."],
       ["Modelos", "Guarde modelos prontos (campos e formatos) e reutilize em novos trabalhos; faça backup em Configurações."],
-      ["Configurações", "Tema claro/escuro, cor de destaque, largura dos quadros, formato de saída padrão e municípios do ITBI."]
+      ["Configurações", "Tema claro/escuro, cor de destaque, densidade da tela inicial, formato de saída padrão e municípios do ITBI."]
     ],
     "Problemas comuns": [
       ["Campos pendentes", "No modo Simples, campo vazio não impede: a lista de pendências oferece Conferir mesmo assim. Valor fora do formato pede correção, com a opção Seguir assim mesmo. No modo Contrato todos os campos são necessários."],
@@ -64,7 +64,9 @@
           return;
         }
         const passo = document.createElement("div"); passo.className = "guia-passo";
-        const n = document.createElement("span"); n.className = "guia-num"; n.setAttribute("aria-hidden", "true"); n.textContent = NUMERADAS.includes(nome) ? String(i + 1) : "?";
+        const n = document.createElement("span"); n.className = "guia-num"; n.setAttribute("aria-hidden", "true");
+        // Seções sem ordem levam um ícone de verdade; um "?" em texto parecia ícone que não carregou.
+        if (NUMERADAS.includes(nome)) n.textContent = String(i + 1); else n.append(window.ContractoUI.icone("warning"));
         const corpo = document.createElement("div"), st = document.createElement("strong"), p = document.createElement("p");
         st.textContent = t; p.textContent = d; corpo.append(st, p); passo.append(n, corpo); novo.append(passo);
       });

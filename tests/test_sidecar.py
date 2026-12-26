@@ -1,6 +1,7 @@
 """Sidecar headless (ADR 0029): aperto de mão, comandos de controle e encerramento."""
 import io
 import os
+import shutil
 import json
 import subprocess
 import sys
@@ -87,6 +88,11 @@ class TestSidecar(unittest.TestCase):
                         os.environ[k] = v
 
     @unittest.skipUnless(sys.platform == "win32", "mutex nomeado do Windows")
+    def test_processo_do_sidecar_grava_o_app_log(self):
+        # Sem isso o app Tauri ficou sem log (só main.py, legado, configurava o arquivo).
+        principal = (RAIZ / "app" / "sidecar.py").read_text(encoding="utf-8").split('if __name__ == "__main__":')[1]
+        self.assertIn("configurar_logger()", principal)
+
     def test_segunda_instancia_avisa_e_sai_sem_subir_servidor(self):
         from unittest.mock import patch
         from utils.instancia_unica import InstanciaUnica
@@ -105,9 +111,11 @@ class TestSidecar(unittest.TestCase):
             self.assertEqual(len(msgs), 3)  # nada depois do shutdown
 
     def test_processo_real_aperta_a_mao_serve_http_e_sai_com_eof(self):
+        dados = tempfile.mkdtemp()  # config e app.log do processo real longe do perfil da usuária
+        self.addCleanup(shutil.rmtree, dados, ignore_errors=True)
         proc = subprocess.Popen([sys.executable, str(RAIZ / "app" / "sidecar.py")], cwd=RAIZ / "app",
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                env={**os.environ, "CONTRACTO_MUTEX": "Local\ContractoTeste" + str(os.getpid())})
+                                env={**os.environ, "APPDATA": dados, "LOCALAPPDATA": dados, "CONTRACTO_MUTEX": "Local\ContractoTeste" + str(os.getpid())})
         linha = lambda: json.loads(proc.stdout.readline().decode("utf-8"))  # noqa: E731
         try:
             self.assertEqual(linha()["event"], "starting")

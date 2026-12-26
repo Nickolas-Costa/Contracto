@@ -113,6 +113,10 @@
       ui().fecharModal();
       const campoLocal = document.getElementById("local-assinatura");
       if (campoLocal && !campoLocal.value) { campoLocal.value = payload.local_padrao; campoLocal.dispatchEvent(new Event("input", {bubbles: true})); }
+      // Recomenda, sem obrigar, deixar a aparência do jeito da pessoa; a escolha é feita na tela real de Aparência.
+      setTimeout(() => ui().abrirModal("Deixe o Contracto do seu jeito",
+        "Em Configurações › Aparência você escolhe a paleta de cores, o tema claro ou escuro e a densidade da tela inicial. Dá para mudar quando quiser.",
+        [{texto: "Agora não"}, {texto: "Abrir Aparência", primario: true, aoClicar: () => { ui().mostrarTela("config"); document.getElementById("cfg-aba-aparencia")?.click(); }}]));
     };
     ui().abrirModal("Cidade padrão", corpo, [{texto: "Salvar e continuar", primario: true, manter: true, aoClicar: concluir}]);
   }

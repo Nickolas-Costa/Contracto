@@ -723,7 +723,7 @@
       // Preservar ligado (paridade com o legado): mantém o preenchimento; só invalida o trabalho gerado.
       window.ContractoEtapa2?.invalidar?.();
       window.ContractoEtapa2.atualizar();
-      window.ContractoUI.toast("Nada foi apagado porque Preservar dados após gerar está marcado. Desmarque a opção para limpar os campos.", "info");
+      window.ContractoUI.toast("Nada foi apagado porque Manter dados para nova edição está marcado. Desmarque a opção para limpar os campos.", "info");
       return;
     }
     confirmarSeHouver(undefined, "Limpar campos?", "Os dados digitados de todos os participantes e da assinatura serão apagados. Os documentos já salvos na pasta não são afetados.", "Limpar campos", () => {

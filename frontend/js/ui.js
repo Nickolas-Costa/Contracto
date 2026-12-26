@@ -453,6 +453,7 @@
       }
       const cor = localStorage.getItem("contracto-cor");
       if (cor && /^#[0-9A-Fa-f]{6}$/.test(cor)) corSalva = cor;
+      aplicarDensidade(localStorage.getItem("contracto-densidade"));
     } catch (e) { /* sem armazenamento: segue o claro */ }
     corAtual = corSalva || "#1E6FB3";
     try { paletaAtual = localStorage.getItem("contracto-paleta") || ""; } catch (_) {}
@@ -575,12 +576,24 @@
     });
   }
 
-  // Larguras proporcionais: 760 / 1080 / 1400 (deltas 320/320).
-  const LARGURAS = { "Pequeno": 760, "Médio": 1080, "Medio": 1080, "Grande": 1400 };
-  function aplicarLargura(tamanho) {
-    const px = LARGURAS[tamanho];
-    if (px) document.documentElement.style.setProperty("--largura-quadros", px + "px");
-    else document.documentElement.style.removeProperty("--largura-quadros");
+  // Densidade da tela inicial: substitui a antiga largura dos quadros (o CSS faz o resto por data-densidade).
+  const DENSIDADES = ["compacta", "confortavel", "duas_colunas"];
+  function aplicarDensidade(valor) {
+    const d = DENSIDADES.includes(valor) ? valor : "confortavel";
+    document.documentElement.dataset.densidade = d;
+    const h1 = document.querySelector("#tela-inicio h1");
+    if (h1) h1.textContent = d === "confortavel" ? "Um novo documento começa aqui" : "Novo trabalho";
+    try { localStorage.setItem("contracto-densidade", d); } catch (_) {}
+    return d;
+  }
+  // Menus de até 4 opções viram pílulas (como os modos); cada um devolve o sincronizador dos botões.
+  const sincronizarPilulas = [];
+  function pilulas(raiz) {
+    raiz?.querySelectorAll("select").forEach(s => {
+      if (s.dataset.ligado || s.options.length > 4) return;
+      s.dataset.ligado = "1";
+      sincronizarPilulas.push(segmentar(s, document.querySelector('label[for="' + s.id + '"]')?.textContent || s.getAttribute("aria-label") || ""));
+    });
   }
 
   async function sincronizarTemaBackend() {
@@ -600,7 +613,7 @@
       } catch (_) {}
       corAtual = cor; paletaAtual = typeof backend.paleta === "string" ? backend.paleta : "";
       aplicarTema(resolverTema(pref));
-      aplicarLargura(backend.tamanho_quadros);
+      aplicarDensidade(backend.densidade);
       aplicarFundo(backend.fundo);
       desenharFundoSenoidal();
       cfgDefinirFundo(backend.fundo);
@@ -642,8 +655,8 @@
           }
           const local = document.getElementById("cfg-local-padrao");
           if (local && typeof r.data.local_padrao === "string") local.value = r.data.local_padrao;
-          const tam = document.getElementById("cfg-tamanho");
-          if (tam && typeof r.data.tamanho_quadros === "string") tam.value = r.data.tamanho_quadros;
+          const den = document.getElementById("cfg-densidade");
+          if (den) den.value = DENSIDADES.includes(r.data.densidade) ? r.data.densidade : "confortavel";
           const fmt = document.getElementById("cfg-formato");
           if (fmt && typeof r.data.formato_saida === "string") fmt.value = r.data.formato_saida;
           const verif = document.getElementById("cfg-verificar-atualizacoes");
@@ -654,10 +667,11 @@
           }
           window.ContractoMunicipios?.montar(document.getElementById("cfg-municipios"), r.data.municipios_itbi, r.data.municipios_itbi_padrao);
           window.ContractoPadroes?.montar(document.getElementById("cfg-padroes"), r.data.padroes_leitura);
-          aplicarLargura(r.data.tamanho_quadros);
+          aplicarDensidade(r.data.densidade);
         }
       } catch (_) { /* mantém o que está digitado */ }
     }
+    sincronizarPilulas.forEach(f => f());
   }
 
   async function cfgSalvar() {
@@ -665,7 +679,7 @@
     const cor = document.getElementById("cfg-cor");
     const texto = document.getElementById("cfg-cor-texto");
     const local = document.getElementById("cfg-local-padrao");
-    const tam = document.getElementById("cfg-tamanho");
+    const den = document.getElementById("cfg-densidade");
     const fmt = document.getElementById("cfg-formato");
     const corFinal = (/^#[0-9A-Fa-f]{6}$/.test((texto && texto.value) || "") ? texto.value : (cor && cor.value)) || "#1E6FB3";
     const prefFinal = (sel && (sel.value === "dark" || sel.value === "light")) ? sel.value : "sistema";
@@ -689,7 +703,7 @@
         paleta: paletaFinal,
         fundo: fundoFinal
       };
-      if (tam && tam.value) payload.tamanho_quadros = tam.value;
+      if (den && den.value) payload.densidade = den.value;
       if (fmt && fmt.value) payload.formato_saida = fmt.value;
       const verif = document.getElementById("cfg-verificar-atualizacoes");
       if (verif) payload.verificar_atualizacoes = verif.checked;
@@ -700,7 +714,7 @@
       const mun = window.ContractoMunicipios?.ler(document.getElementById("cfg-municipios"));
       if (mun) { payload.municipios_itbi = mun.municipios; payload.municipios_itbi_padrao = mun.padrao; }
       if (window.ContractoPadroes) payload.padroes_leitura = window.ContractoPadroes.ler(document.getElementById("cfg-padroes"));
-      aplicarLargura(tam && tam.value);
+      aplicarDensidade(den && den.value);
       const r = await window.ContractoAPI.updateSettings(payload);
       if (r.status !== 200) toast("Tema e cor salvos, mas as outras configurações não foram salvas. Tente de novo.", "warning");
       else toast("Configurações salvas.", "success");
@@ -801,7 +815,7 @@
   async function cfgRestaurar() {
     const wrap = document.createElement("div");
     const p = document.createElement("p");
-    p.textContent = "Restaurar tema, cor, local, largura dos quadros e formato para os padrões? Esta ação não apaga modelos nem documentos.";
+    p.textContent = "Restaurar tema, cor, local, densidade e formato para os padrões? Esta ação não apaga modelos nem documentos.";
     wrap.append(p);
     abrirModal("Restaurar padrões", wrap, [
       { texto: "Cancelar", primario: false },
@@ -816,7 +830,7 @@
             aplicarTema(resolverTema(pref));
             aplicarFundo(r.data.fundo);
             desenharFundoSenoidal();
-            aplicarLargura(r.data.tamanho_quadros);
+            aplicarDensidade(r.data.densidade);
             await cfgCarregarRascunho();
             toast("Padrões restaurados.", "success");
           } catch (_) { toast("Não foi possível restaurar os padrões: serviço local indisponível. Feche e abra o Contracto.", "error"); }
@@ -827,17 +841,13 @@
   function ligarConfig() {
     renderizarSwatches();
     renderizarPaletas();
-    const fundoSel = document.getElementById("cfg-fundo");
-    if (fundoSel && !fundoSel.dataset.ligado) {
-      fundoSel.dataset.ligado = "1";
-      segmentar(fundoSel, "Fundo");
-    }
+    pilulas(document.getElementById("tela-config"));
     // Aplica a largura salva logo no arranque (sem exigir abrir Config).
     // Tema/cor vêm do backend via sincronizarTemaBackend() (fonte canônica).
     if (window.ContractoAPI && window.ContractoAPI.getSettings) {
       window.ContractoAPI.getSettings()
         .then(r => { if (r.status === 200 && r.data) {
-          aplicarLargura(r.data.tamanho_quadros);
+          aplicarDensidade(r.data.densidade);
           const pref = r.data.aparencia === "dark" || r.data.aparencia === "light" ? r.data.aparencia : "sistema";
           const cor = /^#[0-9A-Fa-f]{6}$/.test(r.data.cor_destaque || "") ? r.data.cor_destaque : null;
           if (cor || pref !== "sistema") {
