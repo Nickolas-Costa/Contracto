@@ -301,8 +301,18 @@ async fn select_output(webview: Webview) -> Value {
     if !autorizada(&webview) {
         return nao_autorizada();
     }
-    // Sem pasta inicial: o Windows reabre a última usada pelo app, em geral a pasta-mãe dos clientes.
-    selecionar(&webview, "directory", dialogo(&webview).blocking_pick_folder()).await
+    // O Windows nem sempre lembra a última pasta do seletor: o app guarda a última escolhida (só neste computador).
+    let memoria = webview.app_handle().path().app_config_dir().ok().map(|d| d.join("ultima_pasta.txt"));
+    let mut d = dialogo(&webview);
+    if let Some(dir) = memoria.as_ref().and_then(|m| std::fs::read_to_string(m).ok()).map(PathBuf::from).filter(|p| p.is_dir()) {
+        d = d.set_directory(dir);
+    }
+    let escolhida = d.blocking_pick_folder();
+    if let (Some(m), Some(p)) = (&memoria, escolhida.as_ref().and_then(|p| p.as_path())) {
+        let _ = m.parent().map(std::fs::create_dir_all);
+        let _ = std::fs::write(m, p.to_string_lossy().as_bytes());
+    }
+    selecionar(&webview, "directory", escolhida).await
 }
 
 #[tauri::command]
@@ -401,6 +411,24 @@ async fn open_result(webview: Webview, job_id: String) -> Value {
         None => json!({"ok": false, "code": "result_unavailable"}),
         Some(p) if abrir_no_so(&p) => json!({"ok": true, "code": "opened"}),
         Some(_) => json!({"ok": false, "code": "open_failed"}),
+    }
+}
+
+// Pasta de um trabalho de Recentes: a página manda só a data; o sidecar acha a pasta no histórico.
+#[tauri::command(rename_all = "snake_case")]
+async fn open_recent(webview: Webview, criado_em: String) -> Value {
+    if !autorizada(&webview) {
+        return nao_autorizada();
+    }
+    if criado_em.is_empty() || criado_em.len() > 40 {
+        return json!({"ok": false, "code": "invalid_request"});
+    }
+    let Some(b) = backend(&webview).await else { return sem_servidor() };
+    let resposta = b.controlar(json!({"cmd": "recent_dir", "criado_em": criado_em}));
+    match resposta.as_ref().filter(|r| r["ok"] == true).and_then(|r| r["path"].as_str()) {
+        Some(p) if abrir_no_so(p) => json!({"ok": true, "code": "opened"}),
+        Some(_) => json!({"ok": false, "code": "open_failed"}),
+        None => json!({"ok": false, "code": resposta.and_then(|r| r["code"].as_str().map(str::to_owned)).unwrap_or_else(|| "failed".into())}),
     }
 }
 
@@ -596,7 +624,7 @@ fn main() {
         .manage(NaoGerado(AtomicBool::new(false)))
         .invoke_handler(tauri::generate_handler![
             request, select_file, select_template, select_output, select_backup, select_documents,
-            import_profile, export_profile, open_result, open_file, get_file, check_update, install_update,
+            import_profile, export_profile, open_result, open_recent, open_file, get_file, check_update, install_update,
             set_unsaved
         ])
         .on_window_event(|window, evento| match evento {

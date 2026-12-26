@@ -3,6 +3,17 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.14.1] - 2026-12-25
+
+### Adicionado
+- Rascunho em Recentes: dados digitados que ainda não viraram documento ficam guardados (`rascunho.json`, sem exigir pasta) e aparecem no topo de Recentes e em "Continuar o último". Some ao gerar, ao limpar ou com o histórico desligado.
+- Botão "Abrir pasta" em cada trabalho de Recentes (comando nativo `open_recent`, que recebe só a data do item; o caminho vem do histórico).
+- A escolha da pasta de saída abre na última pasta usada (`ultima_pasta.txt`).
+
+### Corrigido
+- O leitor parava com "Seleção ausente ou expirada" depois de uma hora com o app aberto (ex.: após finalizar um trabalho e usar Limpar campos). A pasta interna da leitura é registrada de novo a cada leitura, e as seleções de arquivo passam a valer 12 h.
+- Reabrir um trabalho ou trocar de modelo perdia telefone e estado civil quando os modelos usam nomes diferentes para o mesmo dado; os pares equivalentes agora são preenchidos nos dois sentidos.
+
 ## [5.14.0] - 2026-12-24
 
 ### Adicionado

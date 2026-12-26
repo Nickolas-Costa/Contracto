@@ -350,5 +350,17 @@ class TestFrontendBase(unittest.TestCase):
         self.assertNotIn("color:#fff", css.replace(" ", ""))
 
 
+class EquivalenciasEspelhadas(unittest.TestCase):
+    def test_form_state_conhece_todas_as_equivalencias_do_backend(self):
+        # Reabrir/trocar de modelos completa os dois nomes no navegador; um par novo no Python precisa entrar lá também.
+        import sys
+        sys.path.insert(0, str(RAIZ.parent / "app"))
+        from services.profile_composer import EQUIVALENCIAS
+        js = (RAIZ / "js/form-state.js").read_text(encoding="utf-8")
+        for derivado, (fonte, _, _) in EQUIVALENCIAS.items():
+            self.assertIn(f'usar("{fonte}", "{derivado}")', js)
+            self.assertIn(f'usar("{derivado}", "{fonte}")', js)
+
+
 if __name__ == "__main__":
     unittest.main()

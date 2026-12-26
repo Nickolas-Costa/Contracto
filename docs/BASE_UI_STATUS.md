@@ -3,6 +3,9 @@
 > **Estado:** a migração do **Contracto** de CustomTkinter para **WebView2** foi concluída e homologada na v4.5.18; os ajustes posteriores estão nas atualizações abaixo e no `CHANGELOG.md`.
 > A suíte unitária e o fluxo de ponta a ponta em WebView real (`tests/smoke_webview_ui.py`) são o critério; contagens de testes mudam a cada versão e não são fixadas aqui.
 
+> **Atualização v5.14.1:** rascunho não gerado em Recentes e na tela inicial, "Abrir pasta" em Recentes, seletor de pasta
+> na última usada, leitor sem expirar após 1 h, telefone e estado civil mantidos entre modelos.
+
 > **Atualização v5.14.0:** revisão geral de UI/UX (textos, confirmações antes de apagar, aviso ao fechar com dados não gerados,
 > teclado no calendário, na lista de formulários e nos menus, alto contraste). Teste real de atualização aprovado; "PC sem Edge"
 > segue pendente de teste manual.

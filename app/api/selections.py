@@ -18,7 +18,9 @@ class Selection:
 
 
 class Selections:
-    def __init__(self, ttl=3600, limit=2000):
+    # 12 h cobre uma jornada com o app aberto: escolher a pasta e preencher por mais de 1 h fazia a geração falhar.
+    # Continua efêmero: tudo é revogado ao encerrar a sessão.
+    def __init__(self, ttl=12 * 3600, limit=2000):
         self.ttl, self.limit = ttl, limit
         self._items = {}
         self._lock = threading.RLock()

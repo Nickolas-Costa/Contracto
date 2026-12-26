@@ -43,6 +43,14 @@ function fields(){
  assert.equal(result[0].endereco,undefined);assert.equal(result[0].campos_dinamicos.segredo,'');
  assert.equal(result[1].campos_dinamicos.regime,'A');assert.equal(draft.people[0].segredo,'oculto');
  // Reabrir (Recentes/.contracto): o inverso devolve cada valor ao dono certo, pessoa ou campo compartilhado.
+ // Equivalências: reabrir completa o nome que falta; trocar de modelos atualiza pelo nome que estava na tela.
+ assert.deepEqual(f.completarEquivalencias({estadoCivil:'DIVORCIADO(A)',mantemUniaoEstavel:'NÃO',comprador_telefone:'(88) 9'}),{estadoCivil:'DIVORCIADO(A)',mantemUniaoEstavel:'NÃO',comprador_telefone:'(88) 9',telefone:'(88) 9',estado_civil:'Divorciado(a)'});
+ assert.equal(f.completarEquivalencias({estado_civil:'União Estável'}).mantemUniaoEstavel,'SIM');
+ assert.equal(f.completarEquivalencias({estado_civil:'Casado(a)'}).estadoCivil,'CASADO(A)');
+ const troca=f.completarEquivalencias({estadoCivil:'CASADO(A)',estado_civil:'Solteiro(a)'},new Set(['estadoCivil']));
+ assert.equal(troca.estado_civil,'Casado(a)');
+ assert.equal(f.completarEquivalencias({estadoCivil:'CASADO(A)',estado_civil:'Solteiro(a)'},new Set(['estado_civil'])).estadoCivil,'SOLTEIRO(A)');
+ assert.equal(f.completarEquivalencias({estadoCivil:'CASADO(A)',estado_civil:'Solteiro(a)'}).estado_civil,'Solteiro(a)','reabrir não sobrescreve');
  const volta=f.restaurar(result,definitions);
  assert.deepEqual(volta.people.map(p=>[p.nome_completo,p.endereco]),[['A','Rua A'],['B','Rua B']]);
  assert.equal(volta.globals.regime,'A');assert.equal(volta.people[1].regime,undefined);assert.equal(volta.globals.local_assinatura,'QA');

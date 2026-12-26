@@ -19,6 +19,7 @@ métodos de `pywebview.api` com os mesmos argumentos na ordem abaixo.
 | `import_profile` | — | `{ok, nome}` \| `{ok:false, code}` | `.json` ≤ 1 MiB, validado como perfil |
 | `export_profile` | `nome` | `{ok, nome}` | Diálogo de salvar `.json` |
 | `open_result` | `job_id` | `{ok, code}` | Só resultado concluído, por ID; abre a pasta |
+| `open_recent` | `criado_em` | `{ok, code}` | Pasta de um trabalho de Recentes, achada pela data no histórico (`recent_dir` no sidecar); só pasta existente (`folder_missing`); sob pywebview: `unsupported` |
 | `open_file` | `file_id` | `{ok, code}` | Só PDF de seleção válida; leitor padrão |
 | `get_file` | `file_id` | `{ok, base64}` \| `{ok:false, code}` | ≤ 20 MiB; só seleção `file` |
 | `check_update` | — | `{ok, available, version, notes, portable}` \| `{ok:false, code}` | única chamada de rede; a pedido do usuário e, se não desligada em Configurações, uma vez ~8 s após abrir; sob pywebview: `unsupported` |
@@ -26,7 +27,7 @@ métodos de `pywebview.api` com os mesmos argumentos na ordem abaixo.
 | `set_unsaved` | `ativo` | `{ok}` | só um booleano, sem dado de cliente: com ele ligado, fechar a janela pergunta antes (dados digitados que ainda não viraram documento); sob pywebview: `unsupported` |
 
 A página **nunca** recebe caminho, token nem porta. `selection_id`/`file_id` são
-capacidades opacas (`app/api/selections.py`, TTL 1 h).
+capacidades opacas (`app/api/selections.py`, TTL 12 h, revogadas ao encerrar).
 
 ## Eventos shell → página
 
@@ -69,7 +70,7 @@ nem dado do usuário). Cobertura: `tests/test_sidecar.py` (inclui processo real)
 | `request` | `reqwest`/`hyper` para `origin` com `Authorization: Bearer` + `Origin`; mesma allowlist e limite do `ShellBridge.request` |
 | `select_*`, `export_profile` | `tauri-plugin-dialog` → caminho → `register` no sidecar |
 | `import_profile` | diálogo → caminho → `import_profile` no sidecar (limite de 1 MiB lá) |
-| `open_result`, `open_file` | `result_dir`/`file_path` no sidecar → `explorer.exe` com o caminho devolvido |
+| `open_result`, `open_recent`, `open_file` | `result_dir`/`recent_dir`/`file_path` no sidecar → `explorer.exe` com o caminho devolvido |
 | `get_file` | `GET /api/v1/files/{id}` com limite de 20 MiB → base64 |
 | `check_update`, `install_update` | `tauri-plugin-updater` chamado pelo Rust (`latest.json` da release, assinatura minisign) |
 | arrasto | `onDragDropEvent` → `register(convert)` → `eval` de `ContractoArrasto.receberArrasto` |

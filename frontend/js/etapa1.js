@@ -12,7 +12,8 @@
   let reviewing = false;
   // Em perfis simples só identidade, data e local bloqueiam; o resto vira pendência que se pode ignorar.
   const ESSENCIAIS = ["nome_completo", "cpf", "data_assinatura", "local_assinatura"];
-  let ignorarPendencias = false, opcionais = [], avisoFechar = null;
+  let ignorarPendencias = false, opcionais = [], avisoFechar = null, timerRascunho = 0, ultimoRascunho = "", rascunhoPendente = null;
+  function guardarRascunho(dados) { clearTimeout(timerRascunho); rascunhoPendente=null; const json=JSON.stringify(dados); if(json===ultimoRascunho)return; ultimoRascunho=json; return window.ContractoAPI?.salvarRascunho?.(dados)?.catch?.(()=>{ultimoRascunho="";}); }
   function touch(owner, id) { if(!touched.has(owner))touched.set(owner,new Set());touched.get(owner).add(id); }
   let previewTimer=null, previewPending=false;
   const busy = () => window.ContractoEtapa2?.ocupado() || false;
@@ -357,7 +358,9 @@
     const btn=$("btn-ver-pendencias");btn.hidden=!pending.length&&!opcionais.length;
     btn.onclick=()=>{reviewing=true;atualizar();abrirListaPendencias();};
     const naoGerado=temDados()&&!window.ContractoEtapa2?.temBase?.();
-    if(naoGerado!==avisoFechar){avisoFechar=naoGerado;window.ContractoAPI?.avisarAoFechar?.(naoGerado)?.catch?.(()=>{});}
+    if(naoGerado!==avisoFechar){if(avisoFechar&&!naoGerado)guardarRascunho(null);avisoFechar=naoGerado;window.ContractoAPI?.avisarAoFechar?.(naoGerado)?.catch?.(()=>{});}
+    // Rascunho em Recentes (sem pasta): grava o que ainda não virou documento, só quando muda.
+    if(naoGerado&&composed){clearTimeout(timerRascunho);rascunhoPendente=()=>guardarRascunho({perfis:catalog.filter(p=>selected.includes(p.profile_id)).map(p=>({nome:p.name})),participantes:form().participants(draft,fields)});timerRascunho=setTimeout(rascunhoPendente,1500);}
     return pending;
   }
   // Lista de pendências; em perfis simples sem bloqueio oferece "Gerar mesmo assim" (segue para a Conferência).
@@ -439,7 +442,7 @@
     paginas=r.data.paginas || resolverPaginas(fields, agrupamento); paginaAtual=0;
     ultimaComposicao=r.data || null;
     if(catalog.some(p=>finalIds.includes(p.profile_id)&&p.mode === "contrato") && !fields.some(f=>f.id === "endereco"))fields.push({id:"endereco",tipo:"TEXTO",rotulo:"Endereço",obrigatorio:true});
-    composed=true;render();window.ContractoLeitura?.retomar();
+    const idsAntes=new Set(anterior.fields.map(f=>form().canonical(f.id)));draft.people.forEach(p=>form().completarEquivalencias(p,idsAntes));composed=true;render();window.ContractoLeitura?.retomar();
   }
   function mostrarCarregamentoModelos(texto) {
     const lista = $("lista-formularios"), seletor = $("seletor-modelos");
@@ -691,7 +694,7 @@
     marcarModo(nomeModo);window.ContractoEtapa2?.recomecar?.();window.ContractoUI.mostrarTela("inicio");zerarRascunho();renderProfilesList();
     await selecionar(ids);return composed;
   }
-  function restaurarRascunho(participantes) { Object.assign(draft,form().restaurar(participantes,fields));changed();render();sincronizarAssinatura(); }
+  function restaurarRascunho(participantes) { Object.assign(draft,form().restaurar(participantes,fields));draft.people.forEach(p=>form().completarEquivalencias(p));changed();render();sincronizarAssinatura(); }
 
   function preservarAtivo() {
     // Fase 0: espelha o legado (chk_preservar_dados): quando marcado, o reset
@@ -850,6 +853,7 @@
     atualizar,
     conferir,
     naoGerado:()=>!!avisoFechar,
+    gravarRascunho:()=>rascunhoPendente?.(), // Recentes grava antes de listar, sem esperar o atraso
     temDados,
     carregarTelaPerfis:()=>window.ContractoPerfis.carregarTela(),
     pacoteProcesso,

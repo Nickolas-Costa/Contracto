@@ -312,7 +312,18 @@ def create_app(session):
     @app.get("/api/v1/history")
     def list_history():
         from services import historico
-        return {"itens": historico.listar()}
+        rascunho = historico.ler_rascunho()
+        return {"itens": ([rascunho] if rascunho else []) + historico.listar()}
+
+    @app.put("/api/v1/history/draft")
+    def save_draft(dados: dict):
+        # Corpo vazio apaga (gerou ou limpou); só perfis e participantes, no formato do .contracto.
+        from services import historico
+        try:
+            historico.guardar_rascunho({"perfis": dados.get("perfis"), "participantes": dados.get("participantes")} if dados else None)
+        except ValueError:
+            raise ApiError("invalid_draft", "Rascunho em formato inválido", 422) from None
+        return {"status": "success"}
 
     @app.post("/api/v1/history/opened")
     def take_opened():

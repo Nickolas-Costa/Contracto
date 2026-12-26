@@ -20,8 +20,11 @@
 
 ## 2. O que fica gravado
 
-- Dados digitados temporariamente em memória; PDFs gerados na pasta que o usuário
-  escolher a cada trabalho (o seletor abre na última pasta usada pelo app).
+- PDFs gerados na pasta que o usuário escolher a cada trabalho. O caminho da última pasta
+  escolhida fica em `ultima_pasta.txt`, na pasta de configuração do app, para o seletor abrir nela.
+- Rascunho: enquanto houver dados digitados que ainda não viraram documento, eles ficam em
+  `rascunho.json` na pasta de dados do app (para continuar depois, em Recentes). Some ao gerar,
+  ao limpar os campos ou ao apagar o histórico, e não é gravado com o histórico desligado.
 - Configurações de tema, diretórios e `formularios_basicos_selecionados`.
 - Logs operacionais locais (sem PII além do necessário ao diagnóstico).
 

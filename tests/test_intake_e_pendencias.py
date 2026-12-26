@@ -79,6 +79,18 @@ class TestIntake(Base):
         self.server.jobs.close()
         self.assertFalse(pasta.exists(), "a área privada some ao encerrar a sessão")
 
+    def test_leitura_continua_depois_que_a_selecao_da_pasta_expira(self):
+        # A pasta privada era registrada uma vez só e a seleção expira: toda leitura seguinte falhava.
+        selecoes = self.server.jobs.selections
+        selecoes.ttl = 0.3  # o prazo real vira 0,3 s
+        primeira = self.http("/api/v1/jobs/intake", {"file_ids": [selecoes.register(self._pdf("a.pdf"), "convert")]})[1]
+        self.assertEqual(self.wait_job(primeira["job_id"])["status"], "completed")
+        time.sleep(0.4)
+        selecoes.ttl = 3600
+        status, job = self.http("/api/v1/jobs/intake", {"file_ids": [selecoes.register(self._pdf("b.pdf"), "convert")]})
+        self.assertEqual(status, 202, job)
+        self.assertEqual(self.wait_job(job["job_id"])["status"], "completed")
+
     def test_formato_fora_da_lista_e_recusado(self):
         txt = self.root / "nota.txt"
         txt.write_text("x")

@@ -257,5 +257,21 @@
     });
     return {people, globals};
   }
-  window.ContractoForm = {canonical, visible, paginaDe, cpfValid, cnpjValid, docValid, pisValid, emailValid, anoValid, valorNumericoValid, dateValid, dateFuture, participants, restaurar, formatCpfProgressive, formatDocProgressive, formatDateProgressive, formatMoedaProgressive, formatMoedaFinal, formatTelefoneProgressive, formatPisProgressive, formatCnpjProgressive, formatCepProgressive, comporEndereco, mascaras, mascarar, rotuloOpcao, calcular};
+  // Mesmo dado com nomes internos diferentes entre perfis (espelha EQUIVALENCIAS de profile_composer.py).
+  // Ao reabrir (sem `antes`) completa só o nome que falta; ao trocar de modelos, o nome que estava na tela
+  // (`antes`: ids da composição anterior) atualiza o outro, que ficaria desatualizado.
+  const CIVIL = {"SOLTEIRO(A)": "Solteiro(a)", "CASADO(A)": "Casado(a)", "DIVORCIADO(A)": "Divorciado(a)", "VIÚVO(A)": "Viúvo(a)", "SEPARADO(A) JUDICIALMENTE": "Separado(a) judicialmente"};
+  function completarEquivalencias(v, antes) {
+    const usar = (fonte, alvo) => v[fonte] && (antes?.has ? antes.has(fonte) && !antes.has(alvo) : !v[alvo]);
+    if (usar("comprador_telefone", "telefone")) v.telefone = v.comprador_telefone;
+    else if (usar("telefone", "comprador_telefone")) v.comprador_telefone = v.telefone;
+    if (usar("estadoCivil", "estado_civil")) v.estado_civil = v.estadoCivil !== "CASADO(A)" && v.mantemUniaoEstavel === "SIM" ? "União Estável" : CIVIL[v.estadoCivil] || v.estadoCivil;
+    else if (usar("estado_civil", "estadoCivil")) {
+      const legal = Object.keys(CIVIL).find(k => CIVIL[k] === v.estado_civil);
+      if (v.estado_civil === "União Estável") { v.mantemUniaoEstavel = "SIM"; if (v.estadoCivil === "CASADO(A)") v.estadoCivil = ""; }
+      else if (legal) { v.estadoCivil = legal; if (legal !== "CASADO(A)") v.mantemUniaoEstavel = "NÃO"; }
+    }
+    return v;
+  }
+  window.ContractoForm = {completarEquivalencias, canonical, visible, paginaDe, cpfValid, cnpjValid, docValid, pisValid, emailValid, anoValid, valorNumericoValid, dateValid, dateFuture, participants, restaurar, formatCpfProgressive, formatDocProgressive, formatDateProgressive, formatMoedaProgressive, formatMoedaFinal, formatTelefoneProgressive, formatPisProgressive, formatCnpjProgressive, formatCepProgressive, comporEndereco, mascaras, mascarar, rotuloOpcao, calcular};
 })();

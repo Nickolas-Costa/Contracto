@@ -15,6 +15,7 @@ processo pai (Tauri/Rust), que é o único a falar com ele:
     file_path   {"id", "cmd": "file_path", "file_id"}   -> {"path"}  (leitor padrão)
     import_profile {"id", "cmd": "import_profile", "path"}        -> {"result": {ok, nome|code}}
     export_profile {"id", "cmd": "export_profile", "nome", "path"} -> {"result": {ok, nome|code}}
+    recent_dir  {"id", "cmd": "recent_dir", "criado_em"} -> {"path"}  (pasta de um trabalho do histórico)
     shutdown    {"cmd": "shutdown"}
 - Segunda instância: responde `{"event": "already_running"}` e sai (mutex de `utils.instancia_unica`).
 - Argumentos: um `.contracto` (duplo clique) vai para a caixa de entrada do histórico antes de tudo.
@@ -46,6 +47,9 @@ def _executar(server, comando):
         return {"selection_id": server.jobs.selections.register(selecionado, tipo), "name": selecionado.name}
     if nome == "result_dir":
         return {"path": str(server.jobs.result_directory(_texto(comando, "job_id")))}
+    if nome == "recent_dir":
+        from services import historico
+        return {"path": str(historico.pasta_de(_texto(comando, "criado_em")))}
     if nome == "file_path":
         return {"path": str(server.jobs.selections.resolve(_texto(comando, "file_id"), "file"))}
     if nome == "import_profile":
@@ -80,7 +84,7 @@ def servir(server, entrada, saida):
         try:
             _responder(saida, id=comando.get("id"), ok=True, **_executar(server, comando))
         except Exception as erro:  # a resposta não leva caminho nem dado do usuário
-            codigo = str(erro) if str(erro) in {"invalid_request", "unknown_command"} else "failed"
+            codigo = str(erro) if str(erro) in {"invalid_request", "unknown_command", "folder_missing"} else "failed"
             _responder(saida, id=comando.get("id"), ok=False, code=codigo)
 
 

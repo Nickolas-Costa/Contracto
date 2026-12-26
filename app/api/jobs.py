@@ -118,7 +118,7 @@ class Jobs:
         self._states = {}
         self._requests = {}
         self._outputs = {}
-        self._intake_dir = self._intake_id = None
+        self._intake_dir = None
         self._file_details = {}
         self.max_jobs = max_jobs
         self._injetados = profiles is not None  # perfis sintéticos (testes) não existem no disco
@@ -333,6 +333,7 @@ class Jobs:
                     historico.gravar_arquivo(output, nome_pasta_processo(participants).removeprefix("Contrato "), dados)
                 if config.get("guardar_historico", True):
                     historico.registrar(dados, output)
+                historico.guardar_rascunho(None)  # virou documento
             except OSError as exc:  # os documentos já estão na pasta: a cópia dos dados não derruba o trabalho
                 obter_logger("historico").warning("Cópia dos dados não gravada (%s).", type(exc).__name__)
 
@@ -468,8 +469,9 @@ class Jobs:
                 raise ApiError("closed", "Sessão encerrada", 503)
             if self._intake_dir is None:
                 self._intake_dir = Path(tempfile.mkdtemp(prefix="contracto-documentos-"))
-                self._intake_id = self.selections.register(self._intake_dir, "directory")
-        return self.convert(ConvertInput(file_ids=request.file_ids, output_id=self._intake_id,
+            # Registro novo a cada leitura: a seleção expira em 1 h e a sessão dura mais que isso.
+            intake_id = self.selections.register(self._intake_dir, "directory")
+        return self.convert(ConvertInput(file_ids=request.file_ids, output_id=intake_id,
                                          format="PDF", request_id=request.request_id))
 
     def convert(self, request):

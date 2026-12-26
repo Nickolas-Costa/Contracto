@@ -204,10 +204,20 @@
     assert(document.querySelector('[data-etapa="1"]').getAttribute('aria-current')==='step','navigation synchronized');
     input('campo-0-nome_completo','PESSOA QA EDITADA');
     assert($('btn-finalizar').disabled && !$('lista-resultados').children.length,'old result invalidated on edit');
+    // Regressão: depois de um trabalho, Limpar campos e ler documentos de novo.
+    $('btn-limpar-campos').click();[...document.querySelectorAll('#modal-acoes button')].find(b=>b.textContent==='Limpar campos')?.click();
+    await wait(()=>!window.ContractoEtapa1.composto(),'clear after a job resets composition');
+    checkboxes()[1].click();await wait(()=>window.ContractoEtapa1.composto(),'recompose after a job');
+    window.ContractoArrasto.receberArrasto({selection_ids:[window.__qaAnexo.ids[1]],names:['cliente.pdf']});
+    await wait(()=>$('leitura-aplicar')&&!$('leitura-aplicar').disabled,'reading works again after clearing a finished job');
+    $('leitura-aplicar').click();await wait(()=>$('overlay').hidden&&$('campo-0-nome_completo').value!=='','reading after clear fills the form');
     // Recentes (ADR 0043): o trabalho gerado aparece e Reabrir devolve os dados, perguntando antes de trocar o que está digitado.
     document.querySelector('[data-tela="recentes"]').click();
-    await wait(()=>!$('tela-recentes').hidden&&$('lista-recentes').textContent.includes('PESSOA QA'),'recent job listed');
-    [...$('lista-recentes').querySelectorAll('button')].find(b=>b.textContent==='Reabrir').click();
+    await wait(()=>!$('tela-recentes').hidden&&$('lista-recentes').textContent.includes('Rascunho, ainda não gerado'),'recent job and draft listed');
+    assert($('lista-recentes').querySelector('.profile-item-card').textContent.includes('Rascunho, ainda não gerado'),'unsaved draft listed first in Recentes');
+    const cartaoGerado=[...$('lista-recentes').querySelectorAll('.profile-item-card')].find(c=>c.textContent.includes('PESSOA QA UM'));
+    assert([...cartaoGerado.querySelectorAll('button')].some(b=>b.textContent==='Abrir pasta'),'generated job offers Abrir pasta');
+    [...cartaoGerado.querySelectorAll('button')].find(b=>b.textContent==='Reabrir').click();
     await wait(()=>[...document.querySelectorAll('.modal .acoes button')].some(b=>b.textContent==='Reabrir'),'reopen asks before replacing the typed data');
     [...document.querySelectorAll('.modal .acoes button')].find(b=>b.textContent==='Reabrir').click();
     await wait(()=>!$('tela-inicio').hidden&&$('campo-0-nome_completo')?.value==='PESSOA QA UM','reopen restores the saved data');

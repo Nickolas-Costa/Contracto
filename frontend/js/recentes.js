@@ -56,13 +56,23 @@
     const card = el("div", "profile-item-card");
     const texto = el("div", "profile-item-texto");
     texto.append(el("strong", "profile-item-title", nomes(t)),
-      el("span", "hint profile-item-meta", [perfis(t), quando(t)].filter(Boolean).join(" · ")),
+      el("span", "hint profile-item-meta", [t.rascunho ? "Rascunho, ainda não gerado" : "", perfis(t), quando(t)].filter(Boolean).join(" · ")),
       el("span", "hint profile-item-meta recente-pasta", (t.pasta || "").split(/[\\/]/).filter(Boolean).at(-1) || ""));
     texto.lastChild.title = t.pasta || ""; // só a pasta final na linha; o caminho completo ao passar o ponteiro
     const acoes = el("div", "profile-actions");
+    if (t.pasta && !t.rascunho) {
+      const pasta = el("button", "btn btn-secondary btn-sm", "Abrir pasta");
+      pasta.type = "button"; pasta.prepend(window.ContractoUI.icone("folder"));
+      pasta.setAttribute("aria-label", "Abrir a pasta do trabalho de " + nomes(t));
+      pasta.addEventListener("click", async () => {
+        const r = await window.ContractoAPI.abrirPastaRecente(t.criado_em).catch(() => ({}));
+        if (!r.ok) window.ContractoUI.toast(r.code === "folder_missing" ? "A pasta deste trabalho não existe mais ou foi movida." : "Não foi possível abrir a pasta. Tente de novo.", "error");
+      });
+      acoes.append(pasta);
+    }
     const b = el("button", "btn btn-secondary btn-sm", "Reabrir");
     b.type = "button";
-    b.setAttribute("aria-label", "Reabrir o trabalho de " + nomes(t));
+    b.setAttribute("aria-label", (t.rascunho ? "Continuar o rascunho de " : "Reabrir o trabalho de ") + nomes(t));
     b.addEventListener("click", () => reabrir(t));
     acoes.append(b);
     card.append(texto, acoes);
@@ -92,6 +102,7 @@
   let falhou = false; // erro ao carregar não se passa por "nenhum trabalho ainda"
   async function carregar() {
     try {
+      await window.ContractoEtapa1?.gravarRascunho?.();
       const r = await window.ContractoAPI.getHistory();
       falhou = r.status !== 200;
       itens = falhou ? [] : (r.data.itens || []);
@@ -105,7 +116,7 @@
     const f = $("faixa-continuar");
     const ultimo = (await carregar())[0];
     if (!f || !ultimo) return;
-    $("faixa-continuar-texto").textContent = nomes(ultimo) + " · " + perfis(ultimo);
+    $("faixa-continuar-texto").textContent = (ultimo.rascunho ? "Rascunho não gerado: " : "") + nomes(ultimo) + " · " + perfis(ultimo);
     $("btn-continuar-reabrir").onclick = () => reabrir(ultimo);
     f.hidden = false;
   }

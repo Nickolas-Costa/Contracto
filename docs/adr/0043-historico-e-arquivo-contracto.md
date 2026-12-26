@@ -21,6 +21,12 @@ Refazer um trabalho exigia digitar tudo de novo. A pasta dos documentos pode ser
 
 ## Limitações
 
-- Sem "abrir pasta" nem "remover um item" por cartão: abrir uma pasta qualquer pelo shell exigiria autorizar caminhos vindos do histórico; para limpar, "Apagar histórico".
-- Perfil renomeado ou excluído depois do trabalho: reabrir avisa quais faltam e não abre.
+- Sem "remover um item" por cartão; para limpar, "Apagar histórico".
+- Perfil renomeado ou excluído depois do trabalho: reabrir segue com os que existem e avisa quais faltam (5.14.0).
+
+## Atualização 5.14.1
+
+- **Abrir pasta** por cartão: a página manda só `criado_em`; o sidecar acha a pasta no próprio histórico (`recent_dir`) e só a devolve se for uma pasta existente. Nenhum caminho sai da página para o shell.
+- **Rascunho:** o que foi digitado e ainda não virou documento fica em `rascunho.json` (sem exigir pasta) e aparece no topo de Recentes e em "Continuar o último". Some ao gerar, ao limpar os campos ou ao apagar o histórico; com o histórico desligado, não é gravado.
+- **Dados entre perfis:** `estadoCivil`/`estado_civil` e `comprador_telefone`/`telefone` (EQUIVALENCIAS) são completados nos dois sentidos ao reabrir e ao trocar de modelos.
 - Os dados ficam em texto simples no computador, como os próprios PDFs gerados.

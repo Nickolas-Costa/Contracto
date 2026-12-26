@@ -47,13 +47,18 @@ def registrar(dados: dict, pasta: Path) -> None:
 
 def limpar() -> None:
     _caminho().unlink(missing_ok=True)
+    _rascunho().unlink(missing_ok=True)
 
 
 def ler_contracto(caminho: Path) -> dict:
     """Arquivo aberto com duplo clique: vem de fora, então só passa no formato esperado."""
     if caminho.suffix.lower() != ".contracto" or caminho.stat().st_size > 1_000_000:
         raise ValueError("arquivo_invalido")
-    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    dados = _validar(json.loads(caminho.read_text(encoding="utf-8")))
+    return {**dados, "pasta": str(caminho.parent), "arquivo": caminho.name}
+
+
+def _validar(dados) -> dict:
     if not isinstance(dados, dict):
         raise ValueError("arquivo_invalido")
     pessoas, perfis = dados.get("participantes"), dados.get("perfis")
@@ -62,7 +67,36 @@ def ler_contracto(caminho: Path) -> dict:
             or not isinstance(perfis, list) or not perfis
             or not all(isinstance(p, dict) and isinstance(p.get("nome"), str) for p in perfis)):
         raise ValueError("arquivo_invalido")
-    return {**dados, "pasta": str(caminho.parent), "arquivo": caminho.name}
+    return dados
+
+
+def _rascunho() -> Path:
+    return config_manager._diretorio_config() / "rascunho.json"
+
+
+def guardar_rascunho(dados: dict | None) -> None:
+    """Dados digitados que ainda não viraram documento (sem pasta escolhida). None apaga; com o histórico desligado, não guarda."""
+    if dados is None or not config_manager.carregar_config().get("guardar_historico", True):
+        _rascunho().unlink(missing_ok=True)
+        return
+    salvar_json(_rascunho(), {**_validar({"formato": "contracto", **dados}), "versao": 1, "rascunho": True,
+                              "criado_em": datetime.now().isoformat(timespec="seconds")})
+
+
+def ler_rascunho() -> dict | None:
+    try:
+        return _validar(json.loads(_rascunho().read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+
+
+def pasta_de(criado_em: str) -> Path:
+    """Pasta de um trabalho do histórico, achado pela data: a página nunca manda caminho ao shell."""
+    item = next((t for t in listar() if isinstance(t, dict) and t.get("criado_em") == criado_em), None)
+    pasta = Path(str(item.get("pasta", ""))) if item else None
+    if not pasta or not pasta.is_absolute() or not pasta.is_dir():
+        raise ValueError("folder_missing")
+    return pasta
 
 
 def _caixa() -> Path:

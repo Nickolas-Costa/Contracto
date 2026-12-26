@@ -72,5 +72,29 @@ class TestHistorico(unittest.TestCase):
         self.assertEqual(historico.montar([Perfil()], [Pessoa()])["perfis"], [{"nome": "MO 29300 (DAMP)"}])
 
 
+    def test_rascunho_guarda_le_e_some_ao_gerar_ou_com_o_historico_desligado(self):
+        dados = {"perfis": [{"nome": "ITBI"}], "participantes": [{"nome_completo": "ANA", "campos_dinamicos": {"rg": "1"}}]}
+        historico.guardar_rascunho(dados)
+        lido = historico.ler_rascunho()
+        self.assertTrue(lido["rascunho"])
+        self.assertEqual(lido["participantes"], dados["participantes"])
+        self.assertEqual(historico.listar(), [], "o rascunho não entra na lista de trabalhos gerados")
+        historico.guardar_rascunho(None)
+        self.assertIsNone(historico.ler_rascunho())
+        with self.assertRaises(ValueError):
+            historico.guardar_rascunho({"perfis": [], "participantes": []})
+        with patch.object(config_manager, "carregar_config", return_value={"guardar_historico": False}):
+            historico.guardar_rascunho(dados)
+        self.assertIsNone(historico.ler_rascunho())
+
+    def test_pasta_de_so_devolve_pasta_existente_do_historico(self):
+        historico.registrar({"criado_em": "2026-12-24T10:00:00"}, Path(self.tmp.name))
+        historico.registrar({"criado_em": "2026-12-24T11:00:00"}, Path(self.tmp.name) / "sumiu")
+        self.assertEqual(historico.pasta_de("2026-12-24T10:00:00"), Path(self.tmp.name))
+        for data in ("2026-12-24T11:00:00", "inexistente"):
+            with self.assertRaises(ValueError):
+                historico.pasta_de(data)
+
+
 if __name__ == "__main__":
     unittest.main()
