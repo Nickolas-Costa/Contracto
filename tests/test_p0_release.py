@@ -137,7 +137,7 @@ class TestP0Release(unittest.TestCase):
         self.assertEqual(cfg2["tamanho_quadros"], "Grande")
         status, restaurado = self.http("/api/v1/settings/restore", {})
         self.assertEqual(status, 200)
-        self.assertEqual(restaurado["local_padrao"], "CAMOCIM-CE")
+        self.assertEqual(restaurado["local_padrao"], "")  # sem cidade de fábrica
         # backup cria ZIP nomeado sem vazar caminho
         status, bk = self.http("/api/v1/system/backup", {})
         self.assertEqual(status, 200)

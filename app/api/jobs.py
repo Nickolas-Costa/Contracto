@@ -173,7 +173,7 @@ class Jobs:
         with self._lock:
             perfil = self.profiles.get(key)
         if perfil is None or not perfil.formularios:
-            raise ApiError("profile_not_found", "Perfil não encontrado", 404)
+            raise ApiError("profile_not_found", "Modelo não encontrado", 404)
         form = perfil.formularios[0]
         candidatos = versoes_do_modelo(form.recurso) or {form.recurso: ""}
         if request.file_id:
@@ -195,7 +195,7 @@ class Jobs:
         with contexto_log_api():
             salvo = profile_manager.obter_perfil(perfil.nome)
             if salvo is None or not salvo.formularios:
-                raise ApiError("profile_not_found", "Perfil não encontrado", 404)
+                raise ApiError("profile_not_found", "Modelo não encontrado", 404)
             salvo.formularios[0].caminho, salvo.formularios[0].recurso = str(caminho), recurso
             profile_manager.atualizar_perfil(perfil.nome, salvo)
         self.refresh_profiles()
@@ -223,20 +223,20 @@ class Jobs:
 
     def _profiles(self, ids):
         if len(ids) != len(set(ids)):
-            raise ApiError("duplicate_profiles", "Não repita perfis")
+            raise ApiError("duplicate_profiles", "Não repita modelos")
         try:
             profiles = [copy.deepcopy(self.profiles[key]) for key in ids]
         except KeyError:
-            raise ApiError("profile_not_found", "Perfil não encontrado", 404) from None
+            raise ApiError("profile_not_found", "Modelo não encontrado", 404) from None
         if len(profiles) > 1 and any(p.modo_fluxo != "formulario_simples" for p in profiles):
-            raise ApiError("incompatible_profiles", "Somente perfis simples podem ser combinados")
+            raise ApiError("incompatible_profiles", "Somente modelos simples podem ser combinados")
         return profiles
 
     def compose(self, request):
         profiles = self._profiles(request.profile_ids)
         result = combinar_perfis(profiles)
         if result.erros or result.perfil is None:
-            raise ApiError("incompatible_profiles", "Perfis com campos incompatíveis", 409)
+            raise ApiError("incompatible_profiles", "Modelos com campos incompatíveis", 409)
         perfil = result.perfil
         return {"profile_ids": request.profile_ids,
                 "max_participants": perfil.max_participantes,
@@ -285,7 +285,7 @@ class Jobs:
         allowed = {c.id for c in combined.campos_entrada} | {f"{c.id}_{parte}" for c in combined.campos_entrada
                                                               if c.tipo == "ENDERECO" for parte in PARTES_ENDERECO} | {"nome", "nome_completo", "cpf", "endereco", "data_assinatura", "local_assinatura"}
         if any(set(p.campos_dinamicos) - allowed for p in participants):
-            raise ApiError("unknown_fields", "Há campos que não pertencem aos perfis selecionados", 422)
+            raise ApiError("unknown_fields", "Há campos que não pertencem aos modelos selecionados", 422)
         participants, field_errors = preparar_participantes(participants, combined)
         for participant in participants:
             preencher_equivalencias(participant.campos_dinamicos)
@@ -300,13 +300,13 @@ class Jobs:
         from services.generator_service import validar_antes_de_gerar  # import tardio: pypdf/pikepdf só quando precisa
         output = self.selections.resolve(request.output_id, "directory")
         if len(participants) > max(profile.max_participantes for profile in profiles):
-            raise ApiError("participant_limit", "Quantidade de participantes excede o perfil", 422)
+            raise ApiError("participant_limit", "Quantidade de participantes excede o modelo", 422)
         for profile in profiles:
             with contexto_log_api():
                 # Mesma fatia que a geração usa (gerar_documentos_de_perfis).
                 errors = validar_antes_de_gerar(participants[:max(1, profile.max_participantes)], profile, output, relaxar)
             if errors:
-                raise ApiError("invalid_generation", "Confira campos obrigatórios, data e modelos do perfil", 422)
+                raise ApiError("invalid_generation", "Confira campos obrigatórios, data e formulários do modelo", 422)
         forms = getattr(request, "forms_selecionados", None) or None
 
         metadata = {}
@@ -438,7 +438,7 @@ class Jobs:
         catalogo = carregar_perfis()
         combinado = combinar_perfis(profiles)
         if combinado.erros or combinado.perfil is None:
-            raise ApiError("incompatible_profiles", "Perfis com campos incompatíveis", 409)
+            raise ApiError("incompatible_profiles", "Modelos com campos incompatíveis", 409)
         regras = config_manager.normalizar_padroes_leitura(config_manager.carregar_config().get("padroes_leitura"))
         arquivos = []
         for key in request.file_ids:

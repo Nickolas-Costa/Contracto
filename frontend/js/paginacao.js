@@ -59,8 +59,10 @@
     const wrap = document.createElement("div");
     const intro = document.createElement("p");
     intro.className = "hint";
+    const formato = opcionais.find(o => o.formato);
     intro.textContent = bloqueios.length ? "Clique em um item para ir até o campo e corrigir."
-      : "Estes campos estão vazios ou fora do formato. Você pode preenchê-los agora ou conferir mesmo assim.";
+      : formato ? "Há valores fora do formato. Corrija antes de conferir ou siga assim mesmo."
+      : "Estes campos estão vazios. Você pode preenchê-los agora ou conferir mesmo assim.";
     const lista = document.createElement("div");
     lista.className = "pendencias-lista";
     [...bloqueios.map(texto => ({texto, erro: null})), ...opcionais].forEach(({texto, erro}) => {
@@ -72,9 +74,11 @@
     });
     wrap.append(intro, lista);
     const podeIgnorar = !bloqueios.length && opcionais.length > 0;
-    const botoes = [{texto: podeIgnorar ? "Voltar e preencher" : "Fechar"}];
-    if (podeIgnorar) botoes.push({texto: "Conferir mesmo assim", primario: true, aoClicar: gerarMesmoAssim});
-    ui().abrirModal(bloqueios.length ? "Revise os campos pendentes" : "Campos pendentes", wrap, botoes);
+    // Erro de formato: corrigir é o principal; seguir fica possível, mas secundário (FLX-09).
+    const botoes = !podeIgnorar ? [{texto: "Fechar"}]
+      : formato ? [{texto: "Seguir assim mesmo", aoClicar: gerarMesmoAssim}, {texto: "Corrigir", primario: true, aoClicar: () => ir(formato.texto, formato.erro)}]
+      : [{texto: "Voltar e preencher"}, {texto: "Conferir mesmo assim", primario: true, aoClicar: gerarMesmoAssim}];
+    ui().abrirModal(bloqueios.length ? "Revise os campos pendentes" : formato ? "Valores fora do formato" : "Campos pendentes", wrap, botoes);
   }
 
   // Rodapé da Etapa 1: "Próxima" é o botão principal até a última página; "Conferir dados" só vira principal ali ou quando nada falta.

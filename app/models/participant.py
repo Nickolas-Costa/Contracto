@@ -26,7 +26,7 @@ _ALIASES = {"nome": "nome_completo"}
 _CAMPOS_NUCLEO = ("nome_completo", "cpf")
 
 # Valor assumido quando o perfil não define local (preserva comportamento).
-_LOCAL_PADRAO = "CAMOCIM-CE"
+_LOCAL_PADRAO = ""  # sem cidade de fábrica: o local vem das Configurações ou do usuário
 
 
 @dataclass(init=False)

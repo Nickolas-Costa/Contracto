@@ -2255,7 +2255,7 @@
           {"id": "cpf_cnpj_vendedor", "rotulo": "CPF/CNPJ Vendedor", "tipo": "CPF_CNPJ", "placeholder": "Ex: 00.000.000/0001-00", "escopo": "global", "icone": "document", "aba": "Dados do Vendedor"},
           {"id": "matricula", "rotulo": "Matrícula", "tipo": "TEXTO", "placeholder": "Ex: 12.345", "escopo": "global", "icone": "document", "aba": "Dados do Imóvel e Cartório"},
           {"id": "cartorio_oficio", "rotulo": "Ofício Cartório", "tipo": "TEXTO", "placeholder": "Ex: 2", "escopo": "global", "valor_padrao": "2", "icone": "briefcase", "aba": "Dados do Imóvel e Cartório"},
-          {"id": "cartorio_local", "rotulo": "Comarca Cartório", "tipo": "TEXTO", "placeholder": "Ex: CAMOCIM-CE", "escopo": "global", "valor_padrao": "CAMOCIM-CE", "icone": "location", "aba": "Dados do Imóvel e Cartório"},
+          {"id": "cartorio_local", "rotulo": "Comarca Cartório", "tipo": "TEXTO", "placeholder": "Ex: FORTALEZA-CE", "escopo": "global", "icone": "location", "aba": "Dados do Imóvel e Cartório"},
           {"id": "iptu", "rotulo": "Inscrição IPTU", "tipo": "TEXTO", "obrigatorio": false, "placeholder": "Ex: 01.02.003.0004.001", "escopo": "global", "icone": "document", "aba": "Dados do Imóvel e Cartório"},
           {"id": "area_terreno", "rotulo": "Área Terreno (m²)", "tipo": "AREA", "placeholder": "Ex: 200,00", "escopo": "global", "icone": "ratio", "aba": "Dados do Imóvel e Cartório"},
           {"id": "area_construida", "rotulo": "Área Constr. (m²)", "tipo": "AREA", "obrigatorio": false, "placeholder": "Ex: 65,50", "escopo": "global", "icone": "ratio", "aba": "Dados do Imóvel e Cartório"},

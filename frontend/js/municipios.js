@@ -79,38 +79,42 @@
     return {municipios, padrao: padrao || municipios[0]?.prefeitura || ""};
   }
 
-  // Primeira execução: local e município do ITBI (cada cidade tem a sua lei de isenção). `depois` segue o fluxo.
-  function configuracaoInicial(config, depois) {
+  // Primeira execução, depois do guia: cidade padrão (obrigatória) e município do ITBI (cada cidade tem a sua lei de isenção).
+  function configuracaoInicial(config) {
     const itens = (config.municipios_itbi || []).length ? config.municipios_itbi : [{}];
     const padrao = itens.find(i => i.prefeitura === config.municipios_itbi_padrao) || itens[0];
     const corpo = document.createElement("div");
     const intro = document.createElement("p");
     intro.className = "hint";
-    intro.textContent = "Estes dados vêm preenchidos nos formulários e podem ser alterados depois em Configurações.";
+    intro.textContent = "Informe a cidade onde os documentos são assinados. Ela vem preenchida nos formulários e pode ser alterada depois em Configurações.";
     const grade = document.createElement("div");
     grade.className = "field-grid";
-    const local = entrada("ini-local", config.local_padrao, "Cidade - UF");
-    const pref = entrada("ini-prefeitura", padrao.prefeitura, "Ex: CAMOCIM-CE");
-    const comarca = entrada("ini-comarca", padrao.comarca, "Ex: CAMOCIM-CE");
+    const local = entrada("ini-local", config.local_padrao, "Ex: FORTALEZA-CE");
+    local.required = true;
+    const pref = entrada("ini-prefeitura", padrao.prefeitura, "Ex: FORTALEZA-CE");
+    const comarca = entrada("ini-comarca", padrao.comarca, "Ex: FORTALEZA-CE");
     const texto = entrada("ini-isencao", padrao.texto_isencao, "Lei municipal de isenção do ITBI", true);
     grade.append(campo("Local de assinatura padrão", local, "field-wide"), campo("Prefeitura (município)", pref), campo("Comarca do cartório", comarca),
       campo("Texto da isenção do ITBI", texto, "field-wide"));
+    const erro = document.createElement("p");
+    erro.className = "erro"; erro.id = "ini-local-erro"; erro.hidden = true; erro.textContent = "Informe a cidade padrão, como FORTALEZA-CE.";
+    local.setAttribute("aria-describedby", erro.id);
+    grade.firstChild.append(erro);
     corpo.append(intro, grade);
-    const concluir = async (salvar) => {
-      const payload = {primeira_execucao: false};
-      if (salvar) {
-        payload.local_padrao = local.value.trim();
-        if (pref.value.trim()) {
-          payload.municipios_itbi = [{prefeitura: pref.value.trim(), comarca: comarca.value.trim(), texto_isencao: texto.value.trim()}];
-          payload.municipios_itbi_padrao = pref.value.trim();
-        }
+    const concluir = async (botao) => {
+      if (!local.value.trim()) { erro.hidden = false; local.setAttribute("aria-invalid", "true"); local.focus(); return; }
+      botao.disabled = true;
+      const payload = {primeira_execucao: false, local_padrao: local.value.trim()};
+      if (pref.value.trim()) {
+        payload.municipios_itbi = [{prefeitura: pref.value.trim(), comarca: comarca.value.trim(), texto_isencao: texto.value.trim()}];
+        payload.municipios_itbi_padrao = pref.value.trim();
       }
-      try { await api().updateSettings(payload); } catch (_) { /* tenta de novo na próxima abertura */ }
-      depois?.();
+      try { await api().updateSettings(payload); } catch (_) { /* sem gravar, a pergunta volta na próxima abertura */ }
+      ui().fecharModal();
+      const campoLocal = document.getElementById("local-assinatura");
+      if (campoLocal && !campoLocal.value) { campoLocal.value = payload.local_padrao; campoLocal.dispatchEvent(new Event("input", {bubbles: true})); }
     };
-    ui().abrirModal("Configuração inicial", corpo, [
-      {texto: "Salvar e continuar", primario: true, aoClicar: () => concluir(true)},
-      {texto: "Usar o padrão", aoClicar: () => concluir(false)}]);
+    ui().abrirModal("Cidade padrão", corpo, [{texto: "Salvar e continuar", primario: true, manter: true, aoClicar: concluir}]);
   }
 
   window.ContractoMunicipios = {montar, adicionar, ler, configuracaoInicial};

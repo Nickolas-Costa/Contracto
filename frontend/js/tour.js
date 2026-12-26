@@ -62,6 +62,7 @@
     posicionar();
     avancar.focus({ preventScroll: true });
   }
+  let depois = null; // primeira abertura: a cidade padrão é perguntada quando o tour termina
   function fechar() {
     limpar();
     balao?.remove();
@@ -71,12 +72,14 @@
     document.removeEventListener("keydown", teclas, true);
     if (focoAntes?.isConnected) focoAntes.focus();
     focoAntes = null;
+    const f = depois; depois = null; f?.();
   }
   function teclas(ev) {
     if (ev.key === "Escape") { ev.preventDefault(); fechar(); }
   }
-  function iniciar() {
+  function iniciar(fim) {
     fechar();
+    depois = fim || null;
     focoAntes = document.activeElement;
     window.ContractoUI?.mostrarTela("inicio");
     balao = document.createElement("div");

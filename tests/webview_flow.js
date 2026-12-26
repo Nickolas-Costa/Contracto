@@ -20,7 +20,13 @@
     await wait(()=>document.getElementById('overlay').hidden,'pending modal closes');
     // Primeira execução: a configuração inicial abre sozinha; o fluxo a dispensa como o usuário faria.
     await new Promise(r=>setTimeout(r,1400));
-    if(!$('overlay').hidden){const b=[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent==='Usar o padrão');assert(b,'first-run setup offers to keep defaults');b.click();const guia=async()=>{await wait(()=>!$('overlay').hidden,'guide opens after the first-run setup');[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent==='Fechar').click();await wait(()=>$('overlay').hidden,'guide closes');};await guia();}
+    const botao=t=>[...document.querySelectorAll('#modal-acoes button')].find(x=>x.textContent===t);
+    await wait(()=>!$('overlay').hidden&&botao('Fazer tour guiado'),'first run opens the guide first');botao('Fechar').click();
+    await wait(()=>!$('overlay').hidden&&document.querySelector('.ini-local'),'default city is asked right after the guide');
+    assert(!botao('Usar o padrão')&&!document.querySelector('.ini-local').value,'no factory city and no skip');
+    botao('Salvar e continuar').click();assert(!$('overlay').hidden&&!$('ini-local-erro').hidden,'city is required');
+    document.querySelector('.ini-local').value='CIDADE QA-CE';document.querySelector('.ini-prefeitura').value='CIDADE QA-CE';document.querySelector('.ini-comarca').value='CIDADE QA-CE';botao('Salvar e continuar').click();
+    await wait(()=>$('overlay').hidden&&$('local-assinatura').value==='CIDADE QA-CE','saved city fills the signing place');
     // Leitura de documentos: o arrasto abre o modal, o PDF é lido e só o que o usuário confirma entra no formulário.
     assert($('leitura-banner')&&$('btn-ler-documentos'),'reading entry is a highlighted banner');
     window.ContractoArrasto.receberArrasto({selection_ids:[window.__qaAnexo.ids[0]],names:['cliente.pdf']});
@@ -97,8 +103,8 @@
      window.ContractoEtapa1.irParaCampo(0,'valor');
      assert(ind()!==ultima&&ind().startsWith('Página 1'),'jump reaches a field on another page');}
     assert(document.querySelectorAll('#paginacao-form [role=tab]').length>=2&&document.querySelector('#paginacao-form [role=tab][aria-selected=true]'),'pagination is a free tab list');
-    input('campo-global-cidade','CAMOCIM-CE');$('campo-global-cidade').dispatchEvent(new Event('change'));
-    assert($('campo-global-comarca_x').value==='CAMOCIM-CE','picking a configured city fills its linked fields');
+    input('campo-global-cidade','CIDADE QA-CE');$('campo-global-cidade').dispatchEvent(new Event('change'));
+    assert($('campo-global-comarca_x').value==='CIDADE QA-CE','picking a configured city fills its linked fields');
     {const h=document.createElement('div');window.ContractoMunicipios.montar(h,[{prefeitura:'A-CE',comarca:'A',texto_isencao:'Lei A'},{prefeitura:'B-CE',comarca:'B',texto_isencao:'Lei B'}],'B-CE');
      const r=window.ContractoMunicipios.ler(h);assert(r.padrao==='B-CE'&&r.municipios.length===2&&r.municipios[0].texto_isencao==='Lei A','municipality list round trips');}
     // Endereço: completo ou em partes; o texto completo é montado das partes.

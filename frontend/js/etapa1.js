@@ -333,7 +333,7 @@
     if(composing)pending.push("Carregando campos…");
     else if(!composed)pending.push("Escolha formulários que possam ser combinados.");
     if(previewPending)pending.push("Validando campos…");
-    if(draft.people.length>maximum)pending.push("Remova participantes: limite do perfil é "+maximum+".");
+    if(draft.people.length>maximum)pending.push("Remova participantes: limite do modelo é "+maximum+".");
     const desde=Math.max(0,...fields.map(f=>f.desde_participante||0));
     if(composed&&draft.people.length<desde)pending.push("O participante principal é o proponente: adicione o parente que declara (dependente) como participante "+desde+".");
     const targetFor=e=>controls.find(c=>c.id===form().canonical(e.field)&&!c.wrap.hidden&&(!e.participant||e.participant===c.index+1||c.field.escopo==="global"))?.input || $(e.field.replaceAll("_","-"));
@@ -341,13 +341,14 @@
     errors.forEach(e=>{
       const target=targetFor(e),label=target?.labels?.[0]?.textContent?.replace(" *","") || e.field;
       const texto=(e.participant ? "Participante "+e.participant+": " : "")+label+" — "+(e.message || "Confira o valor.");
-      if(relaxavel&&!ESSENCIAIS.includes(form().canonical(e.field)))opcionais.push({texto,erro:e});else pending.push(texto);
+      // FLX-09: campo vazio é pendência; valor preenchido fora do formato também, mas a lista pede para corrigir.
+      if(relaxavel&&!ESSENCIAIS.includes(form().canonical(e.field)))opcionais.push({texto,erro:e,formato:!!String(target?.value||"").trim()});else pending.push(texto);
     });
     if(!draft.output_id)pending.push("Selecione a pasta de saída.");
     atualizarAbas(errors);
     // FLX-05/ESC-15: o número sai da mesma lista que "Revisar campos pendentes" mostra.
-    const n=pending.length, m=opcionais.length;
-    $("pendencias").textContent=busy() ? "Preparando seus documentos…" : composing ? "Carregando os campos…" : previewPending ? "Conferindo os dados…" : !online() ? "Aguardando o serviço local." : !composed ? "Escolha os formulários para começar." : n ? (n===1 ? "Falta 1 item para conferir." : "Faltam "+n+" itens para conferir.") : m ? "Dá para conferir; "+(m===1 ? "1 campo pendente." : m+" campos pendentes.") : "Tudo pronto para conferir.";
+    const n=pending.length, m=opcionais.length, k=opcionais.filter(o=>o.formato).length;
+    $("pendencias").textContent=busy() ? "Preparando seus documentos…" : composing ? "Carregando os campos…" : previewPending ? "Conferindo os dados…" : !online() ? "Aguardando o serviço local." : !composed ? "Escolha os formulários para começar." : n ? (n===1 ? "Falta 1 item para conferir." : "Faltam "+n+" itens para conferir.") : k ? (k===1 ? "1 valor fora do formato." : k+" valores fora do formato.") : m ? "Dá para conferir; "+(m===1 ? "1 campo pendente." : m+" campos pendentes.") : "Tudo pronto para conferir.";
     $("pendencias").classList.toggle("pronto",!pending.length&&!opcionais.length&&!busy());
     $("btn-gerar").disabled=!!pending.length||busy();
     window.ContractoPaginacao.rodape({paginado:!$("paginacao-form").hidden, atual:paginaAtual, paginas, falta:pending.length>0, ocupado:busy(), ...obrigatorios});
@@ -426,7 +427,7 @@
         intro.textContent = "Os formulários " + nomes.join(" e ") + " usam o mesmo campo de formas diferentes e não podem ser preenchidos juntos. " + (r.data?.message || "");
         const dica = document.createElement("p");
         dica.className = "hint";
-        dica.textContent = "Gere esses formulários em trabalhos separados. Quem configura os perfis pode unificar o campo em Perfis › Editar › Avançado.";
+        dica.textContent = "Gere esses formulários em trabalhos separados. Quem configura os modelos pode unificar o campo em Modelos › Editar › Avançado.";
         detalhe.append(intro, dica);
         window.ContractoUI.abrirModal("Formulários incompatíveis", detalhe, [{texto: "Entendi", primario: true}]);
       } else if (!anterior.composed) {
@@ -531,7 +532,7 @@
     $("card-selecao").classList.toggle("forms-simples", isSimple && filtrados.length > 0);
     $("forms-resumo").hidden = !(isSimple && filtrados.length);
     if(!filtrados.length){
-      const msg = document.createElement("p"); msg.className="hint"; msg.textContent="Nenhum perfil disponível para este modo."; $("lista-formularios").append(msg); return;
+      const msg = document.createElement("p"); msg.className="hint"; msg.textContent="Nenhum modelo disponível para este modo."; $("lista-formularios").append(msg); return;
     }
     // Foto 2: no modo Contrato os modelos são botões lado a lado (sem radio
     // nativo, sem linha inteira); o Simples mantém checkboxes p/ multisseleção.

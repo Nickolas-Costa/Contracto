@@ -108,7 +108,7 @@ def validar_antes_de_gerar(
                      "adicione o parente que declara como participante 2.")
 
     if not perfil.formularios:
-        erros.append(f"O perfil '{perfil.nome}' não possui nenhum formulário configurado.")
+        erros.append(f"O modelo '{perfil.nome}' não possui nenhum formulário configurado.")
     else:
         for f in perfil.formularios:
             caminho_resolvido = resolver_caminho_formulario(f)

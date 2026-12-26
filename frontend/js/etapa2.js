@@ -51,9 +51,12 @@
     $("formato-opcoes").hidden=!advanced;
     $("formato-saida").querySelector('[value="PDF/A-2b"]').disabled=!capabilities?.ghostscript;
     // Padrão = Configurações; só vale enquanto o usuário não escolheu aqui.
-    if(!formatoEscolhido&&formatoPadrao)$("formato-saida").value=formatoPadrao==="PDF/A-2b"&&capabilities?.ghostscript?"PDF/A-2b":"PDF";
-    if($("formato-saida").value==="PDF/A-2b"&&!capabilities?.ghostscript)$("btn-finalizar").disabled=true;
-    $("capacidade-formato").textContent=capabilities?.ghostscript ? "PDF/A disponível para arquivamento." : formatoPadrao==="PDF/A-2b" ? "Seu padrão é PDF/A; sem o Ghostscript, os documentos sairão em PDF comum." : "PDF comum disponível. PDF/A requer Ghostscript nesta instalação.";
+    // Sem troca silenciosa: padrão PDF/A sem Ghostscript trava a conclusão e diz como sair (decisão 9, 5.15.0).
+    if(!formatoEscolhido&&formatoPadrao)$("formato-saida").value=formatoPadrao;
+    const semGs=advanced&&$("formato-saida").value==="PDF/A-2b"&&!capabilities?.ghostscript;
+    if(semGs)$("btn-finalizar").disabled=true;
+    $("capacidade-formato").classList.toggle("erro",semGs);
+    $("capacidade-formato").textContent=capabilities?.ghostscript ? "PDF/A disponível para arquivamento." : semGs ? "PDF/A precisa do Ghostscript, que não foi encontrado. Escolha PDF comum acima ou reinstale o Contracto para restaurá-lo." : "PDF comum disponível. PDF/A requer Ghostscript nesta instalação.";
     const btnAnexo=$("btn-anexo"), selTipo=$("anexo-tipo");
     if(btnAnexo)btnAnexo.disabled=!online()||busy||!base;
     if(selTipo)selTipo.disabled=busy||!base;
@@ -115,7 +118,7 @@
   function renderForms(){
     const host=$("lista-forms-etapa2");if(!host)return;host.replaceChildren();
     if(!formsDisponiveis.length){
-      const p=document.createElement("p");p.className="hint";p.textContent="Nenhum formulário no perfil ativo.";host.append(p);return;
+      const p=document.createElement("p");p.className="hint";p.textContent="Nenhum formulário no modelo ativo.";host.append(p);return;
     }
     formsDisponiveis.forEach(f=>{
       const label=document.createElement("label");label.className="doc-extra-linha";
@@ -130,7 +133,7 @@
   function renderExtras(){
     const host=$("lista-docs-extras");if(!host)return;host.replaceChildren();
     if(!extrasDisponiveis.length){
-      const p=document.createElement("p");p.className="hint";p.textContent="Este perfil não tem documentos extras.";host.append(p);return;
+      const p=document.createElement("p");p.className="hint";p.textContent="Este modelo não tem documentos extras.";host.append(p);return;
     }
     extrasDisponiveis.forEach(doc=>{
       const atual=extrasMap.get(doc.nome_padrao);

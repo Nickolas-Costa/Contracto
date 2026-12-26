@@ -48,7 +48,7 @@
     etapa1.restaurarRascunho(t.participantes || []);
     esconderFaixa();
     window.ContractoUI.toast(faltam.length
-      ? "Trabalho reaberto, mas " + (faltam.length === 1 ? "o perfil " + faltam[0] + " não existe mais" : "os perfis " + faltam.join(", ") + " não existem mais") + ". Confira os formulários e escolha a pasta de saída."
+      ? "Trabalho reaberto, mas " + (faltam.length === 1 ? "o modelo " + faltam[0] + " não existe mais" : "os modelos " + faltam.join(", ") + " não existem mais") + ". Confira os formulários e escolha a pasta de saída."
       : "Trabalho reaberto. Confira os dados e escolha a pasta de saída.", faltam.length ? "warning" : "success");
   }
 

@@ -32,7 +32,7 @@ class TestProblemasEstruturais(unittest.TestCase):
             " ".join(problemas_estruturais(Perfil(nome="  "))),
         )
         criticas = problemas_estruturais(_perfil_valido("X"), ("X", "Y"))
-        self.assertTrue(any("X" in p and "outro perfil" in p for p in criticas))
+        self.assertTrue(any("X" in p and "outro modelo" in p for p in criticas))
 
     def test_campos_apontam_rotulo_e_id(self):
         perfil = _perfil_valido()

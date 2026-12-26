@@ -206,6 +206,14 @@ async function extrasLifecycle(){
   etapa2.recomecar();
   assert.deepEqual(sel(),[],"novo trabalho limpa extras");
   console.log("PASS extras da Conferência sobrevivem à geração");
+  // Decisão 9: PDF/A sem Ghostscript não vira PDF comum em silêncio; trava a conclusão e explica.
+  etapa2.capacidades({pdf:true,word:false,ghostscript:false});registry.get("formato-saida").value="PDF/A-2b";etapa2.atualizar();
+  assert.equal(registry.get("btn-finalizar").disabled,true,"PDF/A sem Ghostscript trava a conclusão");
+  assert.equal(registry.get("formato-saida").value,"PDF/A-2b","formato não troca sozinho");
+  assert.match(registry.get("capacidade-formato").textContent,/Ghostscript/);
+  registry.get("formato-saida").value="PDF";etapa2.atualizar();
+  assert.ok(!registry.get("capacidade-formato").classList.contains("erro"),"PDF comum tira o aviso de erro");
+  console.log("PASS PDF/A sem Ghostscript bloqueia com aviso");
   // Regressão: job.error é {code,message}; usado como texto, o poll lançava e a tela ficava ocupada para sempre.
   const enviados=[];let cancelarProgresso=null;
   let estado={job_id:"j2",status:"running",completed:0,total:2};
@@ -276,4 +284,17 @@ function paletas(){
  assert.ok(P.contraste(P.legivel('#00234E','#182537',4.5),'#182537')>=4.5,'cor livre escura vira texto legível no escuro');
  console.log('PASS paletas: contraste nos dois temas e volta para Personalizada');
 }
-(async()=>{fields();paletas();await atualizacaoAoAbrir();await bootstrap();modal();await extrasLifecycle();await conversaoConclui();})().catch(error=>{console.error(error);process.exitCode=1});
+function pendenciasFormato(){
+ const make=()=>({classList:{add(){}},append(){},addEventListener(){}});let aberto=null,foi=null;
+ const window={ContractoUI:{abrirModal:(t,c,b)=>{aberto={t,b}},fecharModal(){},icone:make}};
+ vm.runInNewContext(source('paginacao.js'),{window,document:{createElement:make}});
+ const L=window.ContractoPaginacao.listaPendencias, vazio={texto:'Endereço — Preencha',erro:{field:'endereco'}}, ruim={texto:'CPF do cônjuge — inválido',erro:{field:'conjuge_cpf'},formato:true};
+ L({bloqueios:[],opcionais:[vazio],ir(){},gerarMesmoAssim(){}});
+ assert.equal(aberto.b.find(b=>b.primario).texto,'Conferir mesmo assim','campo vazio segue relaxado');
+ L({bloqueios:[],opcionais:[vazio,ruim],ir:(t,e)=>{foi=e.field},gerarMesmoAssim(){}});
+ assert.equal(aberto.t,'Valores fora do formato');assert.equal(aberto.b.find(b=>b.primario).texto,'Corrigir');
+ assert.ok(aberto.b.some(b=>b.texto==='Seguir assim mesmo'&&!b.primario),'seguir fica secundário');
+ aberto.b.find(b=>b.primario).aoClicar();assert.equal(foi,'conjuge_cpf','Corrigir leva ao campo fora do formato');
+ console.log('PASS pendências: erro de formato pede correção, vazio segue relaxado');
+}
+(async()=>{fields();paletas();pendenciasFormato();await atualizacaoAoAbrir();await bootstrap();modal();await extrasLifecycle();await conversaoConclui();})().catch(error=>{console.error(error);process.exitCode=1});

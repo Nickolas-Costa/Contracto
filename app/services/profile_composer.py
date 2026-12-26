@@ -210,7 +210,7 @@ def combinar_perfis(perfis: list[Perfil]) -> ResultadoComposicao:
             if motivo:
                 erros.append(
                     f"O campo interno '{campo.id}' {motivo}. "
-                    "Altere um dos nomes internos nas configurações dos perfis."
+                    "Altere um dos nomes internos nas configurações dos modelos."
                 )
 
     if erros:

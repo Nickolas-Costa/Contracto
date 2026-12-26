@@ -24,18 +24,15 @@ _DEFAULTS = {
     "formato_saida": "PDF/A-2b",    # "PDF/A-2b" ou "PDF"
     "perfil_ativo": "MCMV",
     "formularios_basicos_selecionados": [],
-    "local_padrao": "CAMOCIM-CE",
+    "local_padrao": "",              # perguntado na primeira abertura, logo depois do guia
     "tamanho_quadros": "Médio",     # "Pequeno", "Médio", "Grande"
     "primeira_execucao": True,
     "verificar_atualizacoes": True,  # consulta o GitHub alguns segundos após abrir
     "salvar_arquivo_contracto": True,  # cópia dos dados (.contracto) ao lado dos documentos gerados
     "guardar_historico": True,         # lista dos últimos trabalhos na pasta de dados do app
     # Municípios do ITBI: prefeitura, comarca e texto da isenção (a lei é municipal).
-    "municipios_itbi": [{
-        "prefeitura": "CAMOCIM-CE", "comarca": "CAMOCIM-CE",
-        "texto_isencao": "Conforme Lei Municipal nº 1648/2023, de 29 de dezembro de 2023, bem como a Lei Federal nº 14620/2023. Declaro que cumpro os requisitos para ser contemplado com os benefícios da Lei supracitada.",
-    }],
-    "municipios_itbi_padrao": "CAMOCIM-CE",
+    "municipios_itbi": [],
+    "municipios_itbi_padrao": "",
     # Padrões de leitura de documentos criados pelo usuário: {tipo, antes, ate} (ver services/pdf_extraction.py).
     "padroes_leitura": [],
 }

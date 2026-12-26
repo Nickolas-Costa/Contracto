@@ -107,5 +107,5 @@ Valem para qualquer implementação do shell, antes da primeira tela:
 
 - `POST /api/v1/jobs/intake` — recebe seleções `convert` (PDF/RTF/DOC/DOCX), converte para PDF numa pasta privada da sessão e devolve um job com os `file_id` dos PDFs.
 - `POST /api/v1/extract` — `file_ids` (PDFs do intake) e `profile_ids`; devolve, por arquivo, propostas por campo para o papel `participante` e para o `compartilhado`. Síncrono, sem gravar nada; valores não vão para log.
-- `POST /api/v1/jobs/generate` aceita `ignorar_pendencias` (só perfis simples; nome, CPF, data, local e pasta continuam obrigatórios).
+- `POST /api/v1/jobs/generate` aceita `ignorar_pendencias` (só perfis simples; nome, CPF, data, local e pasta continuam obrigatórios). Na tela, campo vazio oferece "Conferir mesmo assim"; valor fora do formato tem "Corrigir" como principal e "Seguir assim mesmo" como secundário (5.15.0).
 - Configurações novas em `contracto_config.json`: `municipios_itbi`, `municipios_itbi_padrao`, `padroes_leitura`.

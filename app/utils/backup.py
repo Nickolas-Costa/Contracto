@@ -62,10 +62,10 @@ def _validar_conteudo(pacote: zipfile.ZipFile) -> dict[str, object]:
             if isinstance(item, dict)
         ]
         if len(montados) != len(perfis):
-            raise ValueError("Backup com perfis malformados.")
+            raise ValueError("Backup com modelos malformados.")
         profile_manager.validar_perfis(montados)
     except (TypeError, KeyError, ValueError) as exc:
-        raise ValueError(f"Backup com perfis inválidos: {exc}") from exc
+        raise ValueError(f"Backup com modelos inválidos: {exc}") from exc
     return {"perfis": perfis, "config": config}
 
 

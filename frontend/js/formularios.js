@@ -121,7 +121,7 @@
     });
     const trocar = async (escolha, aviso) => {
       const r = await api().setTemplate(p.profile_id, escolha);
-      if (r.status !== 200) { ui().toast(r.data?.message || "Não foi possível trocar o modelo.", "error"); return; }
+      if (r.status !== 200) { ui().toast(r.data?.message || "Não foi possível trocar o arquivo do formulário.", "error"); return; }
       ui().toast(aviso, "success");
       await ctx.recarregar();
     };
@@ -135,7 +135,7 @@
       box.append(b);
     };
     if (versoes.length > 1) {
-      const titulo = document.createElement("span"); titulo.className = "menu-titulo"; titulo.textContent = "Versão do modelo";
+      const titulo = document.createElement("span"); titulo.className = "menu-titulo"; titulo.textContent = "Versão do formulário";
       box.append(titulo);
       versoes.forEach(v => opcao(v.label, () => trocar({version: v.id}, nome + ": " + v.label + "."), !t.file && v.id === t.version));
       box.append(Object.assign(document.createElement("hr"), {className: "menu-divisoria"}));
@@ -148,7 +148,7 @@
     }, false, "folder");
     const padrao = versoes[0]?.id || t.version;
     if (padrao && (t.file || t.version !== padrao))
-      opcao("Restaurar padrão", () => trocar({version: padrao}, nome + " voltou ao modelo padrão."), false, "restart");
+      opcao("Restaurar padrão", () => trocar({version: padrao}, nome + " voltou ao arquivo padrão."), false, "restart");
     det.append(sum, box);
     return det;
   }

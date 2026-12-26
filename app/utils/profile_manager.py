@@ -521,16 +521,16 @@ def validar_perfis(perfis: list[Perfil]) -> None:
     for perfil in perfis:
         nome = perfil.nome.strip()
         if not nome or nome in nomes:
-            raise ValueError("Cada perfil precisa ter um nome único.")
+            raise ValueError("Cada modelo precisa ter um nome único.")
         nomes.add(nome)
         if perfil.identificador:
             if perfil.identificador in identificadores:
-                raise ValueError("Cada perfil precisa ter um identificador único.")
+                raise ValueError("Cada modelo precisa ter um identificador único.")
             identificadores.add(perfil.identificador)
         campos: set[str] = set()
         for campo in perfil.campos_entrada:
             if not campo.id or campo.id in campos:
-                raise ValueError(f"Os campos do perfil '{perfil.nome}' precisam ter identificadores únicos.")
+                raise ValueError(f"Os campos do modelo '{perfil.nome}' precisam ter identificadores únicos.")
             campos.add(campo.id)
             if campo.tipo not in TIPOS_CAMPO_ENTRADA:
                 raise ValueError(f"O tipo do campo '{campo.rotulo}' não é suportado.")
@@ -554,9 +554,9 @@ def problemas_estruturais(
     problemas: list[str] = []
     nome = (perfil.nome or "").strip()
     if not nome:
-        problemas.append("O perfil está sem nome.")
+        problemas.append("O modelo está sem nome.")
     elif nome in nomes_existentes:
-        problemas.append(f"Já existe outro perfil chamado '{nome}'.")
+        problemas.append(f"Já existe outro modelo chamado '{nome}'.")
     vistos_id: set[str] = set()
     for campo in perfil.campos_entrada:
         rotulo = campo.rotulo or campo.id or "(sem nome)"
@@ -589,7 +589,7 @@ def adicionar_perfil(perfil: Perfil) -> None:
     """Adiciona um novo perfil. Erro se já existir um com o mesmo nome."""
     perfis = carregar_perfis()
     if any(p.nome == perfil.nome for p in perfis):
-        raise ValueError(f"Já existe um perfil com o nome '{perfil.nome}'.")
+        raise ValueError(f"Já existe um modelo com o nome '{perfil.nome}'.")
     if not perfil.identificador:
         perfil.identificador = uuid.uuid4().hex
     perfis.append(perfil)
@@ -612,7 +612,7 @@ def excluir_perfil(nome: str) -> None:
     perfis = carregar_perfis()
     de_fabrica = {entrada["perfil"].identificador for entrada in _carregar_perfis_iniciais()}
     if nome == PERFIL_PADRAO_NOME or any(p.nome == nome and p.identificador in de_fabrica for p in perfis):
-        raise ValueError(f"O perfil '{nome}' acompanha o aplicativo e não pode ser excluído.")
+        raise ValueError(f"O modelo '{nome}' acompanha o aplicativo e não pode ser excluído.")
     perfis = [p for p in perfis if p.nome != nome]
     salvar_perfis(perfis)
 
@@ -645,7 +645,7 @@ def duplicar_perfil(nome_origem: str, novo_nome: str | None = None) -> Perfil:
             contador += 1
         novo_nome = candidato
     elif novo_nome in nomes_existentes:
-        raise ValueError(f"Já existe um perfil com o nome '{novo_nome}'.")
+        raise ValueError(f"Já existe um modelo com o nome '{novo_nome}'.")
 
     # Clona formulários e documentos extras de forma independente
     novos_formularios = [

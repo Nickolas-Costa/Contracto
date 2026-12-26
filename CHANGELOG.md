@@ -3,6 +3,16 @@
 Formato Keep-a-Changelog. Versão corrente em `app/version.py` (+ espelho `VERSION`).
 Histórico detalhado da série 4.x em `CHANGELOG_v4.md`.
 
+## [5.15.0] - 2026-12-26
+
+### Alterado
+- Vocabulário: "perfil" vira "modelo" em toda a tela e nas mensagens do serviço local; "modelo" deixa de nomear a versão do arquivo PDF ("Versão do formulário"). Nomes internos (ids, rotas, chaves) não mudam.
+- Modo Simples (FLX-09): valor preenchido fora do formato não é mais "campo opcional". A lista abre como "Valores fora do formato", com "Corrigir" como principal e "Seguir assim mesmo" como secundário; campo vazio continua com "Conferir mesmo assim".
+- Primeira abertura: o guia vem primeiro e, ao terminar (tour ou Fechar), o app pergunta a cidade padrão, obrigatória; sai o botão "Usar o padrão".
+- Sem cidade de fábrica: `local_padrao`, `municipios_itbi` e a comarca do ITBI começam vazios, e o participante não assume mais CAMOCIM-CE. Configurações existentes não mudam.
+- PDF/A sem Ghostscript: o formato não troca sozinho para PDF comum; a conclusão fica travada com o motivo e as saídas (escolher PDF comum ou reinstalar).
+- Atualização com dados digitados: o rascunho é gravado antes de instalar e o aviso diz onde continuar (ou que os dados se perdem, se o histórico estiver desligado).
+
 ## [5.14.1] - 2026-12-25
 
 ### Adicionado

@@ -28,20 +28,20 @@
       ["Calendário", "Setas mudam o dia, PageUp/PageDown o mês (com Shift, o ano), Home/End vão ao início ou fim da semana e T volta para hoje."],
       ["Lista de formulários", "/ vai à busca; ↑ e ↓ percorrem os formulários e Espaço marca."],
       ["Páginas do formulário", "Clique em qualquer aba para ir direto à página; o número ao lado do nome mostra quantos campos faltam nela (✓ quando nada falta)."],
-      ["Perfis", "Guarde modelos prontos (campos e formatos) e reutilize em novos trabalhos; faça backup em Configurações."],
+      ["Modelos", "Guarde modelos prontos (campos e formatos) e reutilize em novos trabalhos; faça backup em Configurações."],
       ["Configurações", "Tema claro/escuro, cor de destaque, largura dos quadros, formato de saída padrão e municípios do ITBI."]
     ],
     "Problemas comuns": [
-      ["Campos pendentes", "No modo Simples dá para conferir mesmo assim: a lista de pendências mostra o que falta e oferece Conferir mesmo assim. No modo Contrato todos os campos são necessários."],
+      ["Campos pendentes", "No modo Simples, campo vazio não impede: a lista de pendências oferece Conferir mesmo assim. Valor fora do formato pede correção, com a opção Seguir assim mesmo. No modo Contrato todos os campos são necessários."],
       ["Botão Conferir dados desativado", "Falta nome, CPF, data, local, pasta de saída ou modelo; o rodapé diz quantos itens faltam. Use Revisar campos pendentes para ir direto a cada um."],
-      ["PDF/A indisponível", "Exige o Ghostscript no computador. Sem ele, use PDF simples."],
+      ["PDF/A indisponível", "O Ghostscript vem com o Contracto; se faltar, a conclusão em PDF/A fica travada. Escolha PDF comum ou reinstale o Contracto."],
       ["RTF/DOC/DOCX não converte", "A conversão depende do Microsoft Word instalado."],
       ["Serviço local indisponível", "Feche e abra o Contracto. Se persistir, rode Diagnóstico e reparo em Configurações."]
     ]
   };
   const NUMERADAS = ["Passo a passo", "Documentos do cliente"];
 
-  function abrir() {
+  function abrir(depois) {
     const wrap = document.createElement("div");
     wrap.className = "guia";
     const abas = document.createElement("div");
@@ -84,7 +84,10 @@
     versao.id = "versao-app";
     versao.textContent = "Consultando versão…";
     wrap.append(versao);
-    window.ContractoUI.abrirModal("Ajuda — Guia do Contracto", wrap, [{ texto: "Fazer tour guiado", aoClicar: () => window.ContractoTour?.iniciar() }, { texto: "Fechar", primario: true }]);
+    // `depois` roda quando o guia acaba: pelo fim do tour ou ao fechar (inclusive X/Esc).
+    let tour = false;
+    window.ContractoUI.abrirModal("Ajuda — Guia do Contracto", wrap, [{ texto: "Fazer tour guiado", aoClicar: () => { tour = true; window.ContractoTour?.iniciar(depois); } }, { texto: "Fechar", primario: true }],
+      depois && (() => setTimeout(() => { if (!tour) depois(); })));
     window.ContractoAPI?.request("GET", "/api/v1/health").then(r => {
       const el = document.getElementById("versao-app");
       if (!el) return;

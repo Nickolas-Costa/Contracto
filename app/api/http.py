@@ -30,7 +30,7 @@ def _perfis(operacao):
     except ValueError as exc:  # mensagens do profile_manager: nome repetido, tipo de campo, etc.
         raise ApiError("invalid_profile", str(exc), 422) from None
     except (TypeError, KeyError, AttributeError):  # JSON com chave ou tipo que o perfil não tem
-        raise ApiError("invalid_profile", "Perfil inválido: confira as chaves e os tipos do JSON", 422) from None
+        raise ApiError("invalid_profile", "Modelo inválido: confira as chaves e os tipos do JSON", 422) from None
 
 
 _APELIDOS = {"name": "nome", "mode": "modo_fluxo", "max_participants": "max_participantes", "fields": "campos_entrada", "category": "categoria"}
@@ -48,7 +48,7 @@ def _mesclar_edicao(atual: dict, dados: dict) -> dict:
         if chave in ("profile_id", "identificador", "template"):
             continue  # o identificador nunca vem da tela (duplicaria um perfil de fábrica); o modelo se troca pelo menu ⋯
         if chave not in atual:
-            raise ValueError(f"Chave desconhecida no perfil: '{chave}'.")
+            raise ValueError(f"Chave desconhecida no modelo: '{chave}'.")
         if chave == "formularios":
             # O catálogo só traz nome e geração: caminho e mapeamento vêm do formulário salvo (por nome, depois por posição).
             salvos = atual["formularios"]
@@ -348,7 +348,7 @@ def create_app(session):
         from utils import config_manager, profile_manager
         nome = (dados or {}).get("nome", "")
         if not isinstance(nome, str) or not nome.strip():
-            return error("invalid_request", "Informe o nome do perfil", 422)
+            return error("invalid_request", "Informe o nome do modelo", 422)
         perfil = profile_manager.obter_perfil(nome.strip())
         if perfil is None:
             return error("unknown_profile", "Perfil não encontrado", 404)

@@ -162,7 +162,7 @@
     const wrap = document.createElement("div");
     const dica = document.createElement("p");
     dica.className = "hint";
-    dica.textContent = `Digite o nome para a cópia do perfil "${nomeAtual}":`;
+    dica.textContent = `Digite o nome para a cópia do modelo "${nomeAtual}":`;
     const campo = document.createElement("div");
     campo.className = "field";
     campo.style.marginTop = "10px";
@@ -175,7 +175,7 @@
     entrada.value = nomeAtual + " (cópia)";
     campo.append(rotulo, entrada);
     wrap.append(dica, campo);
-    window.ContractoUI.abrirModal("Duplicar perfil", wrap, [
+    window.ContractoUI.abrirModal("Duplicar modelo", wrap, [
       { texto: "Cancelar", primario: false },
       {
         texto: "Duplicar",
@@ -185,10 +185,10 @@
           if (!novoNome) return;
           const r = await window.ContractoAPI.duplicateProfile(nomeAtual, novoNome);
           if (r.status === 200 || r.status === 201) {
-            window.ContractoUI.toast(`Perfil "${novoNome}" criado.`, "success");
+            window.ContractoUI.toast(`Modelo "${novoNome}" criado.`, "success");
             await carregarTelaPerfis();
           } else {
-            window.ContractoUI.toast(r.data?.message || "Erro ao duplicar perfil.", "error");
+            window.ContractoUI.toast(r.data?.message || "Erro ao duplicar modelo.", "error");
           }
         }
       }
@@ -197,7 +197,7 @@
 
   function excluirPerfilModal(p) {
     const nome = p.nome || p.name;
-    window.ContractoUI.abrirModal("Excluir perfil", `Deseja realmente excluir o perfil "${nome}"? Esta ação não pode ser desfeita.`, [
+    window.ContractoUI.abrirModal("Excluir modelo", `Deseja realmente excluir o modelo "${nome}"? Esta ação não pode ser desfeita.`, [
       { texto: "Cancelar", primario: false },
       {
         texto: "Excluir definitivamente",
@@ -205,10 +205,10 @@
         aoClicar: async () => {
           const r = await window.ContractoAPI.deleteProfile(nome);
           if (r.status === 200) {
-            window.ContractoUI.toast(`Perfil "${nome}" excluído.`, "success");
+            window.ContractoUI.toast(`Modelo "${nome}" excluído.`, "success");
             await carregarTelaPerfis();
           } else {
-            window.ContractoUI.toast(r.data?.message || "Não foi possível excluir o perfil.", "error");
+            window.ContractoUI.toast(r.data?.message || "Não foi possível excluir o modelo.", "error");
           }
         }
       }
@@ -220,7 +220,7 @@
     const wrap = document.createElement("div");
     const dica = document.createElement("p");
     dica.className = "hint";
-    dica.textContent = `Copie o JSON do perfil "${p.nome || p.name}":`;
+    dica.textContent = `Copie o JSON do modelo "${p.nome || p.name}":`;
     const campo = document.createElement("div");
     campo.className = "field";
     campo.style.marginTop = "10px";
@@ -233,7 +233,7 @@
     area.value = jsonStr;
     campo.append(area);
     wrap.append(dica, campo);
-    window.ContractoUI.abrirModal("Exportar perfil", wrap, [
+    window.ContractoUI.abrirModal("Exportar modelo", wrap, [
       {
         texto: "Salvar .json",
         primario: true,
@@ -242,7 +242,7 @@
           try {
             const r = await window.ContractoAPI.exportProfile(nome);
             if (r.cancelled) return;
-            if (r.ok) window.ContractoUI.toast(`Perfil "${nome}" salvo em .json.`, "success");
+            if (r.ok) window.ContractoUI.toast(`Modelo "${nome}" salvo em .json.`, "success");
             else window.ContractoUI.toast("Não foi possível salvar o arquivo.", "error");
           } catch (_) { window.ContractoUI.toast("Não foi possível salvar o arquivo. Tente de novo.", "error"); }
         }
@@ -266,7 +266,7 @@
     wrap.innerHTML = `
       <div class="field-grid">
         <div class="field">
-          <label for="novo-nome">Nome do perfil</label>
+          <label for="novo-nome">Nome do modelo</label>
           <input id="novo-nome" placeholder="Ex.: Novo formulário" autocomplete="off">
         </div>
         <div class="field">
@@ -289,10 +289,10 @@
         </div>
       </div>
     `;
-    window.ContractoUI.abrirModal("Criar novo perfil", wrap, [
+    window.ContractoUI.abrirModal("Criar novo modelo", wrap, [
       { texto: "Cancelar", primario: false },
       {
-        texto: "Salvar perfil",
+        texto: "Salvar modelo",
         primario: true,
         aoClicar: async () => {
           const nome = wrap.querySelector("#novo-nome").value.trim();
@@ -300,16 +300,16 @@
           const formato = wrap.querySelector("#novo-formato").value;
           const maxPart = parseInt(wrap.querySelector("#novo-max").value || "4", 10);
           if (!nome) {
-            window.ContractoUI.toast("Informe o nome do perfil.", "warning");
+            window.ContractoUI.toast("Informe o nome do modelo.", "warning");
             return;
           }
           const dados = { nome, modo_fluxo: modo, formato_saida: formato, max_participantes: maxPart, campos_entrada: [] };
           const r = await window.ContractoAPI.createProfile(dados);
           if (r.status === 200 || r.status === 201) {
-            window.ContractoUI.toast(`Perfil "${nome}" criado.`, "success");
+            window.ContractoUI.toast(`Modelo "${nome}" criado.`, "success");
             await carregarTelaPerfis();
           } else {
-            window.ContractoUI.toast(r.data?.message || "Erro ao criar perfil.", "error");
+            window.ContractoUI.toast(r.data?.message || "Erro ao criar modelo.", "error");
           }
         }
       }
@@ -320,11 +320,11 @@
     const wrap = document.createElement("div");
     wrap.innerHTML = `
       <div class="field">
-        <label for="import-json-area">Ou cole o conteúdo do arquivo .json do perfil</label>
-        <textarea id="import-json-area" rows="10" placeholder='{ "nome": "Novo perfil", "modo_fluxo": "contrato", ... }'></textarea>
+        <label for="import-json-area">Ou cole o conteúdo do arquivo .json do modelo</label>
+        <textarea id="import-json-area" rows="10" placeholder='{ "nome": "Novo modelo", "modo_fluxo": "contrato", ... }'></textarea>
       </div>
     `;
-    window.ContractoUI.abrirModal("Importar perfil JSON", wrap, [
+    window.ContractoUI.abrirModal("Importar modelo JSON", wrap, [
       {
         texto: "Escolher arquivo .json",
         primario: true,
@@ -333,11 +333,11 @@
             const r = await window.ContractoAPI.importProfile();
             if (r.cancelled) return;
             if (r.ok) {
-              window.ContractoUI.toast(`Perfil "${r.nome}" importado.`, "success");
+              window.ContractoUI.toast(`Modelo "${r.nome}" importado.`, "success");
               await ctx.recarregarCatalogo();
               await carregarTelaPerfis();
             } else {
-              window.ContractoUI.toast("Arquivo inválido: selecione um .json de perfil.", "error");
+              window.ContractoUI.toast("Arquivo inválido: selecione um .json de modelo.", "error");
             }
           } catch (_) { window.ContractoUI.toast("Não foi possível importar o arquivo. Tente de novo.", "error"); }
         }
@@ -353,10 +353,10 @@
             const parsed = JSON.parse(text);
             const r = await window.ContractoAPI.createProfile(parsed);
             if (r.status === 200 || r.status === 201) {
-              window.ContractoUI.toast(`Perfil "${parsed.nome || 'Importado'}" importado.`, "success");
+              window.ContractoUI.toast(`Modelo "${parsed.nome || 'Importado'}" importado.`, "success");
               await carregarTelaPerfis();
             } else {
-              window.ContractoUI.toast(r.data?.message || "Não foi possível importar: o arquivo não é um perfil do Contracto (.json).", "error");
+              window.ContractoUI.toast(r.data?.message || "Não foi possível importar: o arquivo não é um modelo do Contracto (.json).", "error");
             }
           } catch (e) {
             window.ContractoUI.toast("JSON inválido: " + e.message, "error");
@@ -371,7 +371,7 @@
     const wrap = document.createElement("div");
     const dica = document.createElement("p");
     dica.className = "hint";
-    dica.textContent = `O que o perfil "${p.nome || p.name}" pede e gera. Ajuste nome, formato e participantes aqui.`;
+    dica.textContent = `O que o modelo "${p.nome || p.name}" pede e gera. Ajuste nome, formato e participantes aqui.`;
     // Fase 3: cabeçalho estruturado (identificação/modo/formato/participantes)
     // para não exigir JSON em ajustes simples; mesclado ao salvar.
     const grade = document.createElement("div");
@@ -386,7 +386,7 @@
     // Valores vindos do perfil nunca vão crus ao innerHTML (DESIGN.md §9).
     const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     grade.innerHTML = `
-      <div class="field"><label for="edit-nome">Nome do perfil</label><input id="edit-nome" autocomplete="off"></div>
+      <div class="field"><label for="edit-nome">Nome do modelo</label><input id="edit-nome" autocomplete="off"></div>
       <div class="field"><label for="edit-modo">Modo de fluxo</label><select id="edit-modo">${modos.map(([v, r]) => `<option value="${esc(v)}">${esc(r)}</option>`).join("")}</select></div>
       <div class="field"><label for="edit-formato">Formato de saída</label><select id="edit-formato">${formatos.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div>
       <div class="field"><label for="edit-max">Máx. participantes</label><input id="edit-max" type="number" min="1" max="4"></div>
@@ -423,14 +423,14 @@
     area.id = "edit-json-area";
     area.rows = 12;
     area.value = jsonStr;
-    area.setAttribute("aria-label", "JSON completo do perfil");
+    area.setAttribute("aria-label", "JSON completo do modelo");
     campo.append(area);
     wrap.append(dica, grade, resumo, lista, campo);
     // Fechar com alterações pede confirmação (GAP-02); "Salvar" fecha só depois de dar certo.
     const estado = () => [...wrap.querySelectorAll("input, select, textarea")].map(e => e.value).join("\u0000");
     const inicial = estado();
     let salvo = false;
-    const abrir = () => window.ContractoUI.abrirModal("Editar perfil", wrap, [
+    const abrir = () => window.ContractoUI.abrirModal("Editar modelo", wrap, [
       { texto: "Cancelar", primario: false },
       {
         texto: "Salvar alterações",
@@ -452,10 +452,10 @@
             const r = await window.ContractoAPI.updateProfile(nomeOriginal, parsed);
             if (r.status === 200) {
               salvo = true; window.ContractoUI.fecharModal();
-              window.ContractoUI.toast(`Perfil "${parsed.nome || nomeOriginal}" atualizado.`, "success");
+              window.ContractoUI.toast(`Modelo "${parsed.nome || nomeOriginal}" atualizado.`, "success");
               await carregarTelaPerfis();
             } else {
-              window.ContractoUI.toast(r.data?.message || "Erro ao salvar alterações no perfil.", "error");
+              window.ContractoUI.toast(r.data?.message || "Erro ao salvar alterações no modelo.", "error");
             }
           } catch (e) {
             window.ContractoUI.toast("JSON inválido: " + e.message, "error");
@@ -464,7 +464,7 @@
       }
     ], () => {
       // Adiado: o fecharModal em curso ainda limpa o estado do diálogo que está saindo.
-      if (!salvo && estado() !== inicial) setTimeout(() => window.ContractoUI.abrirModal("Descartar alterações?", "As alterações neste perfil ainda não foram salvas.", [
+      if (!salvo && estado() !== inicial) setTimeout(() => window.ContractoUI.abrirModal("Descartar alterações?", "As alterações neste modelo ainda não foram salvas.", [
         { texto: "Continuar editando", aoClicar: () => setTimeout(abrir) },
         { texto: "Descartar", perigo: true }
       ]));
@@ -475,10 +475,10 @@
   async function ativarPerfil(nome) {
     const r = await window.ContractoAPI.activateProfile(nome);
     if (r.status === 200) {
-      window.ContractoUI.toast(`Perfil "${nome}" ativado.`, "success");
+      window.ContractoUI.toast(`Modelo "${nome}" ativado.`, "success");
       await carregarTelaPerfis();
     } else {
-      window.ContractoUI.toast(r.data?.message || "Não foi possível ativar o perfil.", "error");
+      window.ContractoUI.toast(r.data?.message || "Não foi possível ativar o modelo.", "error");
     }
   }
   async function backupPerfis() {
@@ -492,7 +492,7 @@
     if (!sel.selection_id) { window.ContractoUI.toast("Não foi possível selecionar o backup.", "error"); return; }
     const r = await window.ContractoAPI.restoreSystem(sel.selection_id);
     if (r.status === 200) {
-      window.ContractoUI.toast("Backup restaurado. Recarregando perfis.", "success");
+      window.ContractoUI.toast("Backup restaurado. Recarregando modelos.", "success");
       await ctx.recarregar();
       await carregarTelaPerfis();
     } else {

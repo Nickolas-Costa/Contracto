@@ -25,9 +25,10 @@ class TestFonteUnica(unittest.TestCase):
         p.local_assinatura = "Y"
         self.assertEqual(p.campos_dinamicos["local_assinatura"], "Y")
 
-    def test_local_padrao_preservado(self):
-        self.assertEqual(Participant().local_assinatura, "CAMOCIM-CE")
-        self.assertEqual(Participant().obter_campo("local_assinatura"), "CAMOCIM-CE")
+    def test_sem_local_de_fabrica(self):
+        # Sem cidade fixa: o local vem das Configurações (perguntado na primeira abertura) ou do usuário.
+        self.assertEqual(Participant().local_assinatura, "")
+        self.assertEqual(Participant().obter_campo("local_assinatura"), "")
 
     def test_alias_nome(self):
         p = Participant()

@@ -352,9 +352,8 @@
     try {
       const r = await window.ContractoAPI.getSettings();
       if (r.status === 200 && r.data && r.data.primeira_execucao) {
-        // Pergunta local e município (lei de isenção do ITBI); só depois mostra o guia.
-        if (window.ContractoMunicipios) window.ContractoMunicipios.configuracaoInicial(r.data, ajudaModal);
-        else { ajudaModal(); await window.ContractoAPI.updateSettings({ primeira_execucao: false }); }
+        // Guia primeiro; ao terminar, pergunta a cidade padrão e o município do ITBI (sem cidade de fábrica).
+        window.ContractoAjuda?.abrir(() => window.ContractoMunicipios?.configuracaoInicial(r.data));
       }
     } catch (_) { /* sem ponte: não bloqueia o arranque */ }
   }
@@ -751,11 +750,14 @@
     if (r && r.ok && r.available && livre()) ofertarAtualizacao(r);
   }
 
-  function ofertarAtualizacao(r) {
+  async function ofertarAtualizacao(r) {
+    // Com o histórico desligado o rascunho não é gravado: aí o aviso continua dizendo que os dados se perdem.
+    let guarda = true;
+    try { guarda = (await window.ContractoAPI.getSettings()).data?.guardar_historico !== false; } catch (_) { /* assume o padrão (ligado) */ }
     const corpo = document.createElement("div");
     const titulo = document.createElement("p");
-    titulo.textContent = "A versão " + r.version + " está disponível." + (r.portable ? " Esta é a cópia portátil: baixe o novo ZIP na página de versões." : " O aplicativo fecha, instala e abre de novo; perfis e configurações são mantidos."
-      + (window.ContractoEtapa1?.naoGerado?.() ? " Os dados digitados que ainda não viraram documento serão perdidos." : ""));
+    titulo.textContent = "A versão " + r.version + " está disponível." + (r.portable ? " Esta é a cópia portátil: baixe o novo ZIP na página de versões." : " O aplicativo fecha, instala e abre de novo; modelos e configurações são mantidos."
+      + (!window.ContractoEtapa1?.naoGerado?.() ? "" : guarda ? " Os dados digitados ficam guardados: depois de abrir, continue em Recentes ou em Continuar o último." : " Os dados digitados que ainda não viraram documento serão perdidos, porque o histórico está desligado."));
     corpo.append(titulo);
     if (r.notes) {
       const notas = document.createElement("p");
@@ -769,6 +771,8 @@
       { texto: r.portable ? "Abrir página de download" : "Atualizar agora", primario: true, icone: "download", aoClicar: async () => {
         const baixa = r.portable ? null : abrirProgresso("Baixando a atualização");
         baixa?.atualizar("Baixando e validando o instalador…", "Cerca de 50 MB. O aplicativo fecha sozinho ao terminar.");
+        // O app fecha ao instalar: grava o rascunho pendente antes, sem esperar o atraso.
+        try { await window.ContractoEtapa1?.gravarRascunho?.(); } catch (_) { /* o rascunho anterior continua valendo */ }
         let i = null;
         try { i = await window.ContractoAPI.installUpdate(); } catch (_) { /* tratado abaixo */ }
         baixa?.fechar();
@@ -797,7 +801,7 @@
   async function cfgRestaurar() {
     const wrap = document.createElement("div");
     const p = document.createElement("p");
-    p.textContent = "Restaurar tema, cor, local, largura dos quadros e formato para os padrões? Esta ação não apaga perfis nem documentos.";
+    p.textContent = "Restaurar tema, cor, local, largura dos quadros e formato para os padrões? Esta ação não apaga modelos nem documentos.";
     wrap.append(p);
     abrirModal("Restaurar padrões", wrap, [
       { texto: "Cancelar", primario: false },
